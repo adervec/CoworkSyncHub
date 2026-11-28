@@ -387,11 +387,17 @@ wrong, fix the rule in `standards.mjs` rather than working around it.
     - **Moving over:** an app's current whole-file sync becomes a syncDoc. The first sync on each
       device merges what the device holds with what the cloud holds (records without `updatedAt` count
       as old), so nothing is lost in the change. Add a `schema` bump in `app-data.json` (standard 23).
-    - **Test it:** a two-device test (two copies of the app's state against one pretend cloud): edit on
-      device A, sync; edit something else on stale device B, sync; both edits survive; a deletion on
-      A stays deleted after B syncs. font-selftest.html shows the pattern.
-    - The standards check's `syncsafe` column fails when the app writes to the cloud without
-      syncDoc or a merge of its own, and warns on an own merge (prefer syncDoc).
+    - **Test it with `node ../CoworkSyncHub/sync-check.mjs <slug>`** (or `--url http://localhost:…/`,
+      or `--dir <folder>`). It runs the app as a phone and a desktop against a pretend cloud (never
+      the reader's): both sign in and sync, a third device makes the cloud newer, then the stale phone
+      edits and syncs. It fails on any write over a cloud version the device never read, and when a
+      newer record is lost. Most apps need a small `sync-recipe.mjs` at the top of the repo so the
+      test can sign in and make an edit the app's own way:
+      `export async function signIn(page)`, `edit(page, tag)`, `has(page, tag)` (Playwright pages;
+      the header of sync-check.mjs explains each). Without one the test can only watch, and warns.
+    - The standards check's `syncsafe` column takes the test's last result (sync-results.json in the
+      hub): a failed test fails, a passed one passes. Untested, it fails a blind cloud write, and warns
+      on syncDoc or an own merge until the test has passed.
 
 31. **Open for reuse.** The maker wants other people, and their agents, to take these apps and ideas:
     each repo is public, licensed, and easy to find and understand.

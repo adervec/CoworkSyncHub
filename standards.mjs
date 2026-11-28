@@ -294,7 +294,12 @@ const CHECKS = [
   ['syncsafe', 'Sync without overwrites (syncDoc, record merge)', (a) => {
     // a Drive upload of its own, or the shared cloud door (apps alias it: const G = appFont.cloud; G.write(...))
     const writes = a.has(/upload\/drive\/v3\/files|uploadType=(media|multipart)/) || (a.has(/appFont\??\.(cloud|google)\b/) && a.has(/\b\w+(\.cloud)?\.write\(\s*[\w'"`]/));
-    if (a.has(/\.syncDoc\(/)) return ok();
+    // the two-device test (sync-check.mjs) outranks reading the code: a real overwrite fails, a proven pass passes
+    let run = null;
+    try { run = JSON.parse(readFileSync(path.join(HUB, 'sync-results.json'), 'utf8'))[a.app.slug]; } catch {}
+    if (run?.result === 'FAIL') return fail(`two-device test ${run.date}: ${run.detail}`);
+    if (run?.result === 'ok') return ok();
+    if (a.has(/\.syncDoc\(/)) return warn('uses syncDoc; not yet proven by the two-device test (node ../CoworkSyncHub/sync-check.mjs ' + a.app.slug + ', with a sync-recipe.mjs)');
     if (!writes) return ['-', 'does not write to the cloud'];
     const checks = a.has(/modifiedTime|headRevisionId|\bversion\b[^\n]{0,40}(drive|remote|cloud)|remote(Newer|Version|Mtime)/);
     const merges = a.has(/mergeRecords\(|\bmerge\w*\([^)]*(remote|cloud|local)/i) && a.has(/updatedAt|tombstone|deleted\s*:\s*true/);
@@ -421,7 +426,7 @@ function selftest() {
   eq(check('iso', fake('<script data-house="font.js">var f = 1;</script> el.textContent = d.toLocaleDateString()')), 'FAIL', 'the app around an inlined font.js still counts');
   eq(check('syncsafe', fake('localStorage.setItem("x", s)')), '-', 'an app without cloud sync is not judged');
   eq(check('syncsafe', fake('fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=media", { method: "PATCH", body })')), 'FAIL', 'a blind upload fails');
-  eq(check('syncsafe', fake('await appFont.cloud.syncDoc("x.json", { load, save, merge })')), 'ok', 'syncDoc passes');
+  eq(check('syncsafe', fake('await appFont.cloud.syncDoc("x.json", { load, save, merge })')), 'warn', 'syncDoc without the two-device test warns');
   eq(check('syncsafe', fake('uploadType=media ... if (remoteMtime > last) local = mergeState(local, remote) ... updatedAt')), 'warn', 'an own check and merge warns');
   eq(check('cowork', { ...fake('cowork-manifest; <script src="https://adervec.github.io/cowork.js"></script> cowork.mount(h, { channels: {}, preview(r) {} })'), text: [{ f: 'a.js', t: 'const h = await showDirectoryPicker({ id: "app-cowork", mode: "readwrite" })' }] }), 'FAIL', 'folder-method cowork fails');
   eq(check('cowork', { ...fake('cowork-manifest; <script src="https://adervec.github.io/cowork.js"></script> cowork.mount(h, { channels: { coach: { preview(r) {} } } })'), text: [{ f: 'backup.js', t: 'const h = await showDirectoryPicker({ id: "albums", mode: "readwrite" })' }] }), 'ok', 'a folder picked for an export is not cowork');

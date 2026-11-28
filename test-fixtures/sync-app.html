@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>sync-check fixture</title>
+<!-- A tiny app for sync-check.mjs --selftest. ?blind writes its copy without reading the cloud (the
+     incident); ?safe goes through appFont.cloud.syncDoc. -->
+<script src="/font.js"></script>
+<script>
+  const blind = location.search.includes('blind'), K = 'sc-doc', NAME = 'sync-doc.json';
+  const load = () => JSON.parse(localStorage.getItem(K) || '{"items":[]}');
+  const save = (d) => localStorage.setItem(K, JSON.stringify(d));
+  window.fixtureEdit = (tag) => { const d = load(); d.items.push({ id: tag + '-' + Date.now(), updatedAt: Date.now() }); save(d); sync(); };
+  async function sync() {
+    const c = appFont.cloud;
+    if (!c.signedIn()) { if (!localStorage.getItem('sc-on')) return; await c.signIn({ silent: true }); }
+    localStorage.setItem('sc-on', '1');
+    if (blind) return c.write(NAME, JSON.stringify(load()));
+    return c.syncDoc(NAME, { load, save, merge: (a, b) => ({ items: c.mergeRecords(a.items, b.items) }) });
+  }
+  window.fixtureSignIn = () => appFont.cloud.signIn().then(() => { localStorage.setItem('sc-on', '1'); return sync(); });
+  addEventListener('load', () => setTimeout(sync, 50));
+  addEventListener('focus', sync);
+</script>
+<p>sync-check fixture</p>

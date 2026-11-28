@@ -1,0 +1,122 @@
+{
+  "MacroTrackro": {
+    "result": "warn",
+    "detail": "1 cloud file(s), but the stale phone never wrote, so nothing was proven (add sync-recipe.mjs with edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "GymTracker315": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "Mise": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "Tachyread": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "ChessRetabled": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "GuitarPicker": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "BlackMirrorBikeRide": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "BodybuildingProgressCoach": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "HandwritingHelper": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "MicroMiniger": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "SpeechImprover": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "MarksmanApp": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "Run315": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "learning-pit": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "MusicStudio": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "long-gallery": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "classical-journey": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "InsightMaster": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "CelebrityCrusher": {
+    "result": "warn",
+    "detail": "1 cloud file(s), but the stale phone never wrote, so nothing was proven (add sync-recipe.mjs with edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  },
+  "LanguageLab": {
+    "result": "warn",
+    "detail": "nothing reached the cloud: the app did not sync (add sync-recipe.mjs with signIn and edit)",
+    "date": "2026-11-28",
+    "target": "live"
+  }
+}
