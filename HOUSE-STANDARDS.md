@@ -307,6 +307,10 @@ wrong, fix the rule in `standards.mjs` rather than working around it.
         max_hr, kcal, sources }] }`, the last 400 days.
       - `shared-body.json`, same owner: `{ …, days: [{ date, weight_kg, body_fat_pct, muscle_kg,
         bone_kg, water_pct, bmi, source }] }`.
+      - `shared-speech.json`, owned by Tachyread: its read-aloud and narration sessions, `{ schema: 1,
+        owner: 'tachyread', updated, logs: [{ id: <log file name>, log }] }` (protocols
+        `tachyread-speaking` v1 and `tachyread-narration` v1), the newest 500. SpeechImprover reads it
+        and scores each log as a take; Tachyread already logs those sessions to the ledger.
       Read them with `appFont.cloud.read(name)` once the reader is signed in. An app that only
       analyses these activities (Run315, Celebrity Crusher) reads them instead of fetching Garmin or
       Strava itself, and does not log them as sessions of its own (standard 25).
