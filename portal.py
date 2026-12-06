@@ -160,7 +160,8 @@ body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);
   background-size:28px 28px;}
 main{max-width:1140px;margin:0 auto;padding:28px 20px 60px}
 a{color:var(--acc)}
-h1{font:700 30px/1.15 var(--mono);letter-spacing:-.5px;margin:6px 0 10px}
+h1{font:750 clamp(32px,5vw,46px)/1.05 var(--sans);letter-spacing:-.03em;margin:22px 0 8px}
+.lede{font:17px/1.5 var(--sans);color:var(--mut);max-width:56ch;margin:0 0 22px}
 .head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .head .bk:first-of-type{margin-left:auto}
 @media (max-width:430px){.head{gap:8px}.bk{padding:0 10px}.head .wordmark{display:none}}
@@ -288,10 +289,11 @@ body:not(.showhid) .nfm{display:none!important}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;
   font:11px var(--mono);background:var(--card)}
 /* ponytail: carousel is plain scroll-snap, no arrows/dots; add buttons if swiping proves awkward */
-.grid{display:flex;gap:16px;align-items:flex-start;overflow-x:auto;scroll-snap-type:x proximity;
+.grid{display:flex;gap:16px;align-items:stretch;overflow-x:auto;scroll-snap-type:x proximity;
   padding:12px 2px 14px;overscroll-behavior-x:contain}
 .grid>*{flex:none;width:min(340px,86vw);scroll-snap-align:start;margin:0}
-.grid>.ship{width:min(560px,90vw)}
+.grid>.ship{width:min(560px,90vw);align-self:flex-start}
+.latest{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
 .app{border:1px solid var(--line);background:var(--card);border-radius:12px;
   padding:18px;display:flex;flex-direction:column;gap:10px;position:relative}
 @media (prefers-reduced-motion:no-preference){
@@ -917,7 +919,7 @@ def write_feed(data):
         for ts, app, msg in shipped(data)[:30])
     xml = ("<?xml version='1.0' encoding='UTF-8'?><rss version='2.0'><channel>"
            f"<title>{USER} — recently shipped</title><link>https://{USER}.github.io/portal/</link>"
-           f"<description>Every change shipped across {len(APPS)} free, local-first web apps."
+           f"<description>Every change shipped across {len(APPS)} apps for getting better at things."
            f"</description>{items}</channel></rss>")
     (PORTAL_DIR / "feed.xml").write_text(xml, encoding="utf-8")
 
@@ -961,7 +963,7 @@ def _write_icons():
 
 def write_pwa(stamp):
     manifest = {
-        "name": "adervec — free, local-first web apps", "short_name": "adervec apps",
+        "name": "adervec — apps for getting better at things", "short_name": "adervec apps",
         "description": f"Portal for {len(APPS)} free web apps: launch, install, and follow changes.",
         "start_url": "./", "scope": "./", "display": "standalone",
         "background_color": "#0d1220", "theme_color": "#1d4ed8",
@@ -1221,11 +1223,11 @@ def write_site(data):
     page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>adervec — free, local-first web apps</title>
+<title>adervec — apps for getting better at things</title>
 <meta name="description" content="{len(APPS)} free web apps by one maker: fitness, reading, chess, guitar, cycling, cooking and more. No accounts, no servers — your data stays on your device.">
 <link rel="canonical" href="https://{USER}.github.io/portal/">
 <meta property="og:type" content="website"><meta property="og:url" content="https://{USER}.github.io/portal/">
-<meta property="og:title" content="adervec — free, local-first web apps">
+<meta property="og:title" content="adervec — apps for getting better at things">
 <meta property="og:description" content="{len(APPS)} free web apps by one maker. No accounts, no servers — your data stays on your device.">
 {f'<meta property="og:image" content="https://{USER}.github.io/portal/shots/portal.png">' if (PORTAL_DIR / "shots" / "portal.png").exists() else ''}
 <meta name="theme-color" content="#f6f8f7" media="(prefers-color-scheme: light)">
@@ -1242,7 +1244,8 @@ def write_site(data):
 <button id="signin" class="bk" type="button">Sign in</button><app-account id="me" size="32"></app-account>
 <button id="install" class="install" type="button" hidden>Install</button>
 <button id="theme" class="toggle" type="button" aria-label="theme">◐</button></div>
-<h1>Free, local-first web apps</h1>
+<h1>Get better at things.</h1>
+<p class="lede">{len(APPS)} apps for training, reading, playing and practising. No accounts and no tracking: your data stays on your device.</p>
 <section class="you" id="setup" hidden>
 <p id="setupask"><b>What do you want to work on?</b> <span>Set a weekly target for the things you care about.</span>
 <button id="setupchoose" class="bk" type="button">Choose</button> <button id="setupno" class="nfmb" type="button">not now</button></p>
