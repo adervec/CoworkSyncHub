@@ -342,6 +342,38 @@ details .when{color:var(--mut);display:inline-block;min-width:70px}
 .note{color:var(--mut);font-size:13px;max-width:640px;margin:26px 0 0}
 footer.page{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
   font:12px var(--mono);color:var(--mut);display:flex;flex-wrap:wrap;gap:14px}
+/* visual pass: sans for words, mono only for times and counts; no graph-paper backdrop */
+body{background:var(--bg)}
+.bk,.install,.launch,#setupask,#setupopts label,#suggest,#whatsnew,.nfmb,.controls select,
+summary,.act summary,.app h2,.hint,.tiles a,footer.page,#recent,.habits,.journal,.cs{font-family:var(--sans)}
+.wordmark{font:650 15px var(--sans);color:var(--ink);letter-spacing:-.01em}
+.bk{font-weight:600;font-size:13px;border-radius:999px;padding:0 16px}
+.toggle{border-radius:999px}
+.install{border-radius:999px;font-size:13px}
+.you{border:0;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04);border-radius:16px}
+#setupask{font-size:14px}
+.tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:20px 8px;margin:26px 0 10px}
+.tiles a{font-size:12.5px;color:var(--ink);gap:9px}
+.tiles .tile{width:64px;height:64px;font-size:32px;border-radius:18px;border:0;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.06)}
+.tiles a.ins::before{right:calc(50% - 37px)}
+.tiles a.new::after{left:calc(50% - 37px)}
+.hint{font-size:12px;opacity:.8;margin:0 0 30px}
+.controls input,.controls select{border-radius:999px;padding-left:16px}
+.ship,.app{border:0;border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04)}
+.shot img{border-radius:16px 16px 0 0}
+.app h2{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.eyebrow{font:600 12px var(--sans);letter-spacing:.08em}
+.badges button{font-family:var(--sans);border-radius:999px;padding:2px 10px}
+.launch{border-radius:999px;padding:8px 20px}
+summary{font-weight:600;font-size:12.5px}
+.note{font-size:13.5px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tiles .tile,:root:not([data-theme=light]) .app,
+  :root:not([data-theme=light]) .ship,:root:not([data-theme=light]) .you{box-shadow:inset 0 0 0 1px var(--line)}}
+:root[data-theme=dark] .tiles .tile,:root[data-theme=dark] .app,:root[data-theme=dark] .ship,
+:root[data-theme=dark] .you{box-shadow:inset 0 0 0 1px var(--line)}
+:root[data-house-dark='1'] .tiles .tile,:root[data-house-dark='1'] .app,:root[data-house-dark='1'] .ship,
+:root[data-house-dark='1'] .you{box-shadow:inset 0 0 0 1px var(--line)}
 """
 
 PORTAL_JS = """
