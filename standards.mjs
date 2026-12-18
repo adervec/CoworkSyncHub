@@ -316,6 +316,12 @@ const CHECKS = [
     if (!/licen[cs]e|MIT|GPL/i.test(t)) miss.push('the licence');
     return miss.length ? warn('README lacks ' + miss.join(' and ') + ' (standard 31)') : ok();
   }],
+  ['replay', 'Activity replay for any time range', (a) => {
+    if (!a.has(/logSession\(/)) return ['-', 'records no activity'];
+    if (a.has(/replay\.js/) && a.has(/\breplay\.make\(/)) return a.has(/\b(from|range)\s*:/) ? ok() : warn('replay.js for one session only: offer a day, week, month, year or chosen range (standard 32)');
+    if (a.has(/\.captureStream\(|GIF89a|figure\.gif\(/)) return warn('an own replay: move to the shared replay.js and offer any time range (standard 32)');
+    return fail('records activity but offers no replay (standard 32)');
+  }],
   ['notes', 'Agent notes import the house standards', (a) => {
     const here = path.join(a.root, 'CLAUDE.md'), up = path.join(path.dirname(a.root), 'CLAUDE.md');
     const f = existsSync(here) ? here : (path.basename(a.root) === 'site' && existsSync(up) ? up : null);
@@ -425,6 +431,10 @@ function selftest() {
   eq(check('iso', fake('<script data-house="font.js">var f = new Intl.DateTimeFormat(locale(), o);</script> el.textContent = appFont.fmt.date(d)')), 'ok', "an inlined font.js's own formatter does not count");
   eq(check('iso', fake('<script data-house="font.js">var f = 1;</script> el.textContent = d.toLocaleDateString()')), 'FAIL', 'the app around an inlined font.js still counts');
   eq(check('syncsafe', fake('localStorage.setItem("x", s)')), '-', 'an app without cloud sync is not judged');
+  eq(check('replay', fake('localStorage.setItem("x", s)')), '-', 'an app with no activity needs no replay');
+  eq(check('replay', fake('appFont.logSession({ kind: "run" })')), 'FAIL', 'activity without a replay fails');
+  eq(check('replay', fake('appFont.logSession({}); const r = new MediaRecorder(canvas.captureStream(0))')), 'warn', 'an own replay warns');
+  eq(check('replay', fake('appFont.logSession({}); <script src="https://adervec.github.io/replay.js"></script> replay.make({ from: a, to: b })')), 'ok', 'replay.js with a range passes');
   eq(check('syncsafe', fake('fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=media", { method: "PATCH", body })')), 'FAIL', 'a blind upload fails');
   eq(check('syncsafe', fake('await appFont.cloud.syncDoc("x.json", { load, save, merge })')), 'warn', 'syncDoc without the two-device test warns');
   eq(check('syncsafe', fake('uploadType=media ... if (remoteMtime > last) local = mergeState(local, remote) ... updatedAt')), 'warn', 'an own check and merge warns');

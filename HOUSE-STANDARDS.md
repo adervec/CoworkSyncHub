@@ -418,4 +418,29 @@ wrong, fix the rule in `standards.mjs` rather than working around it.
     - The standards check's `reuse` column fails without a README and warns when it lacks the live
       link or the licence line.
 
+32. **Activity replay, for any time range.** An app that records what the reader did (it calls
+    `appFont.logSession`) lets them make a replay of it: an animated GIF or a video of their avatar
+    doing the activity, as GymTracker's Replay does for one workout.
+    - **Any range, not just one session:** one session, a day, a week, a month, a year, all time, or
+      a from–to the reader picks. The reader picks a length (about 15 s, 30 s or 60 s) and the replay
+      fits the range into it: the speed follows from the range, not a fixed 32×. Empty days are
+      skipped behind a short date card; when there are too many sessions to show each one, sessions are
+      merged per day, then per week, and the totals still add up.
+    - **What it shows:** the avatar doing each activity, a clock or date, and running totals (time,
+      distance, sets, pages… whatever the app counts). The app's title is the only branding.
+    - **The avatar** is the house figure (`figure.js`, built by GymTracker: 126 motions including
+      run, bike, swim, row and stretches) in the reader's own look, chosen once and shared by every
+      app. An app whose activity the figure cannot do yet asks GymTracker's session for the motion
+      (reading, playing guitar, meditating…) rather than drawing its own person.
+    - **Formats:** MP4 first (Strava and most phones refuse WebM), WebM when the browser cannot make
+      MP4, GIF always. Built on the device, never uploaded. A progress bar and Cancel, as for backup.
+    - **Private by default:** no name, email or exact place. Map routes start and end outside a
+      privacy circle around home (standard 26 is why).
+    - **One engine:** the shared `replay.js` on the hub (range fitting, the GIF encoder, MP4/WebM,
+      progress, cancel); the app supplies its sessions and how to draw a moment of one. Until it
+      exists, an app's own replay passes with a warning.
+    - The standards check's `replay` column: `-` when the app records no activity, fails when it
+      does but offers no replay, warns on an app's own replay or one session only, and passes on
+      `replay.js` with a range.
+
 ## Working habits
