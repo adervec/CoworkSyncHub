@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tiles fixture</title>
+<!-- for tiles-check.mjs: one opted-in select, one left alone, one multiple -->
+<script src="/font.js"></script>
+<label for="unit">Unit</label>
+<select id="unit" data-tiles><option value="kg">Kilograms</option><option value="lb" selected>Pounds</option><option value="st" disabled>Stone</option></select>
+<select id="plain"><option>a</option><option>b</option></select>
+<select id="many" data-tiles aria-label="Exercise"><optgroup label="Legs"><option>Squat</option><option>Lunge</option><option>Leg press</option><option>Deadlift</option><option>Calf raise</option><option>Step-up</option><option>Hip thrust</option></optgroup><optgroup label="Arms"><option>Curl</option><option>Dip</option><option>Press</option><option>Row</option><option>Pull-up</option><option>Push-up</option></optgroup></select>
+<p id="log"></p>
+<script>
+  document.getElementById('unit').addEventListener('change', (e) => { document.getElementById('log').textContent += 'change:' + e.target.value + ' '; });
+</script>

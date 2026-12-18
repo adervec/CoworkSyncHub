@@ -50,7 +50,16 @@ function measure() {
   const man = document.querySelector('link[rel=manifest]');
   const root = document.documentElement;
   const tBg = cs(root).getPropertyValue('--t-bg').trim().toLowerCase();
+  // standard 33, phone first: the start screen's length, small targets, tiny text, native dropdowns
+  const tappable = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, [role=button], [role=tab], label[for], summary')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && cs(el).visibility !== 'hidden'; });
+  const small = tappable.filter((el) => { const r = el.getBoundingClientRect(); return r.height < 40 || r.width < 40; }).length;
+  let tiny = 0;
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = tw.nextNode(), i = 0; n && i < 4000; n = tw.nextNode(), i++) { const el = n.parentElement; if (el && n.textContent.trim().length > 1 && el.getBoundingClientRect().width > 1 && parseFloat(cs(el).fontSize) < 12) tiny++; }
+  const phoneFeel = { screens: Math.round(document.documentElement.scrollHeight / vh * 10) / 10, tappable: tappable.length, small, tiny,
+    selects: [...document.querySelectorAll('select:not([multiple])')].filter((s) => !s._afTiles).length };
   return {
+    phoneFeel,
     title: document.title,
     manifest: man ? man.href : '',
     themeColor: [...document.querySelectorAll('meta[name=theme-color]')].map((m) => m.content).join(' / '),

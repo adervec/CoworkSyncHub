@@ -451,6 +451,27 @@ wrong, fix the rule in `standards.mjs` rather than working around it.
       does but offers no replay, warns on an app's own replay or one session only, and passes on
       `replay.js` with a range.
 
+33. **Phone first: tiles, not long lists.** Most use is on a phone. Every screen should feel smooth
+    and be easy to hit with a thumb, made of tiles rather than long scrolling lists, small pills and
+    the phone's own dropdowns.
+    - **No native dropdowns.** Android's and iOS's pickers look out of place. Put `data-tiles` on a
+      `<select>` (or `<html data-tiles>` for every one) and font.js shows a button that opens a sheet
+      of large tiles from the bottom, with a search box past 12 choices and the option groups as
+      headings. The select stays the source of truth: `.value`, `input` and `change` work as before.
+      A choice of 2 to 5 is better as a row of tiles in the page itself, with no sheet at all.
+    - **Tiles, not long lists.** A screen leads with a grid of tiles (what to do, what is next, the
+      numbers that matter); long lists go behind a tile, are grouped (by day, by kind) and show the
+      first few with "Show all". Around three phone screens of scrolling is the most a screen should
+      ask for.
+    - **Big enough to hit:** anything tappable at least 44 px tall and wide (tiles 56 px or more),
+      text at least 12 px. A pill is a label, not a button; a small pill row as the main control is
+      the pattern to retire.
+    - **Smooth:** sheets slide up, choices respond at once, nothing jumps as it loads (reserve the
+      space), and motion stops under "reduce motion" (font.js already does that).
+    - The standards check's `phone` column warns on native dropdowns left in the source. The look
+      scan (look-check.mjs) measures each app's start screen on a phone: how many screens tall,
+      targets under 44 px, text under 12 px, native dropdowns. Its numbers are on the review page.
+
 ## Working habits
 
 - **Tests make no sound.** A browser test runs muted and speaks at volume 0, so tests that run late

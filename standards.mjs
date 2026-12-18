@@ -322,6 +322,11 @@ const CHECKS = [
     if (a.has(/\.captureStream\(|GIF89a|figure\.gif\(/)) return warn('an own replay: move to the shared replay.js and offer any time range (standard 32)');
     return fail('records activity but offers no replay (standard 32)');
   }],
+  ['phone', 'Phone first: tiles, no native dropdowns', (a) => {
+    if (a.has(/<html[^>]*\bdata-tiles\b/)) return ok();
+    const native = a.text.reduce((n, x) => n + (x.f === 'font.js' ? 0 : (x.t.match(/<select\b(?![^>]*\b(data-tiles(?!=["']?off)|multiple)\b)[^>]*>/gi) || []).length + (x.t.match(/createElement\(\s*['"]select['"]\s*\)/g) || []).length), 0);
+    return native ? warn(`${native} native dropdown${native > 1 ? 's' : ''}: add data-tiles, or tiles in the page (standard 33)`) : ok();
+  }],
   ['notes', 'Agent notes import the house standards', (a) => {
     const here = path.join(a.root, 'CLAUDE.md'), up = path.join(path.dirname(a.root), 'CLAUDE.md');
     const f = existsSync(here) ? here : (path.basename(a.root) === 'site' && existsSync(up) ? up : null);
@@ -432,6 +437,9 @@ function selftest() {
   eq(check('iso', fake('<script data-house="font.js">var f = 1;</script> el.textContent = d.toLocaleDateString()')), 'FAIL', 'the app around an inlined font.js still counts');
   eq(check('syncsafe', fake('localStorage.setItem("x", s)')), '-', 'an app without cloud sync is not judged');
   eq(check('replay', fake('localStorage.setItem("x", s)')), '-', 'an app with no activity needs no replay');
+  eq(check('phone', fake('<select id="u"><option>kg</option></select>')), 'warn', 'a native dropdown warns');
+  eq(check('phone', fake('<select id="u" data-tiles><option>kg</option></select>')), 'ok', 'data-tiles passes');
+  eq(check('phone', fake('<html lang="en" data-tiles><select id="u"></select>')), 'ok', 'tiles for every select passes');
   eq(check('replay', fake('appFont.logSession({ kind: "run" })')), 'FAIL', 'activity without a replay fails');
   eq(check('replay', fake('appFont.logSession({}); const r = new MediaRecorder(canvas.captureStream(0))')), 'warn', 'an own replay warns');
   eq(check('replay', fake('appFont.logSession({}); <script src="https://adervec.github.io/replay.js"></script> replay.make({ from: a, to: b })')), 'ok', 'replay.js with a range passes');

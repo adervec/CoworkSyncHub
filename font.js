@@ -1407,12 +1407,108 @@
     });
   }
 
+  // ---- Tiles instead of dropdowns (house standard 33) ----------------------------------------------
+  // A <select data-tiles> (or every single select, with <html data-tiles>) shows as a button that opens a sheet of
+  // tiles instead of the phone's own dropdown. The select stays the source of truth: the app reads .value and
+  // hears 'input' and 'change' exactly as before, and setting .value from code updates the button.
+  //   appFont.tiles(select) upgrades one by hand (for a select added later; new ones under <html data-tiles>
+  //   are picked up on their own).
+  // ponytail: single choice only; a <select multiple> keeps the browser's own control.
+  var tilesCss = document.createElement('style');
+  tilesCss.textContent =
+    '.af-pick{display:inline-flex;align-items:center;justify-content:space-between;gap:.5em;min-height:44px;padding:.45em .8em;' +
+    'border:1px solid var(--t-line,#8884);border-radius:12px;background:var(--t-surface,transparent);color:inherit;font:inherit;cursor:pointer;text-align:start;max-width:100%}' +
+    '.af-pick::after{content:"";width:.5em;height:.5em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-25%);opacity:.6;flex:none}' +
+    '.af-sheet{position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:640px;max-height:80vh;border:0;border-radius:20px 20px 0 0;padding:16px;' +
+    'background:var(--t-bg,Canvas);color:var(--t-text,CanvasText);box-shadow:0 -8px 32px #0004;overflow:auto;transform:translateY(0);transition:transform .22s ease-out}' +
+    '.af-sheet[data-enter]{transform:translateY(100%)}.af-sheet::backdrop{background:#0006}' +
+    '.af-sheet h3{margin:.2em 0 .6em;font-size:1.05em}.af-sheet h4{margin:1em 0 .4em;font-size:.85em;opacity:.7}' +
+    '.af-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}' +
+    '.af-tiles button{min-height:56px;padding:.6em .7em;border:1px solid var(--t-line,#8884);border-radius:14px;background:var(--t-surface,transparent);color:inherit;font:inherit;text-align:start;cursor:pointer}' +
+    '.af-tiles button[aria-pressed=true]{background:var(--t-accent,Highlight);color:var(--t-on-accent,HighlightText);border-color:transparent}' +
+    '.af-tiles button:disabled{opacity:.4}' +
+    '.af-sheet input{width:100%;min-height:44px;margin:0 0 10px;padding:.4em .7em;border:1px solid var(--t-line,#8884);border-radius:12px;background:transparent;color:inherit;font:inherit;box-sizing:border-box}' +
+    '@media (prefers-reduced-motion:reduce){.af-sheet{transition:none}}';
+  (document.head || document.documentElement).appendChild(tilesCss);
+  var SELECT_VALUE = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  var SELECT_INDEX = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedIndex');
+  function tiles(sel) {
+    if (!sel || sel.multiple || sel._afTiles) return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'af-pick ' + (sel.className || ''); btn.setAttribute('aria-haspopup', 'dialog');
+    var name = function () { return (sel.labels && sel.labels[0] && sel.labels[0].textContent.trim()) || sel.getAttribute('aria-label') || sel.title || ''; };
+    var show = function () {
+      var o = sel.options[SELECT_INDEX.get.call(sel)];
+      btn.textContent = o ? o.textContent : '';
+      btn.disabled = sel.disabled; btn.setAttribute('aria-label', (name() ? name() + ': ' : '') + btn.textContent);
+    };
+    sel._afTiles = btn;
+    Object.defineProperty(sel, 'value', { configurable: true, get: function () { return SELECT_VALUE.get.call(sel); }, set: function (v) { SELECT_VALUE.set.call(sel, v); show(); } });
+    Object.defineProperty(sel, 'selectedIndex', { configurable: true, get: function () { return SELECT_INDEX.get.call(sel); }, set: function (v) { SELECT_INDEX.set.call(sel, v); show(); } });
+    sel.addEventListener('change', show);
+    new MutationObserver(show).observe(sel, { childList: true, subtree: true, attributes: true, characterData: true });
+    sel.style.display = 'none';
+    sel.parentNode.insertBefore(btn, sel.nextSibling);
+    show();
+    btn.addEventListener('click', function () {
+      var d = document.createElement('dialog'), cur = SELECT_INDEX.get.call(sel), list = [];
+      d.className = 'af-sheet';
+      if (name()) { var h = document.createElement('h3'); h.textContent = name(); d.appendChild(h); }
+      var find = null;
+      if (sel.options.length > 12) { find = document.createElement('input'); find.type = 'search'; find.placeholder = t('Search'); find.setAttribute('aria-label', t('Search')); d.appendChild(find); }
+      var grid = null, group = null;
+      Array.prototype.forEach.call(sel.options, function (o, i) {
+        if (o.hidden) return;
+        var g = o.parentNode.tagName === 'OPTGROUP' ? o.parentNode : null;
+        if (!grid || g !== group) {
+          group = g;
+          if (g) { var h4 = document.createElement('h4'); h4.textContent = g.label; d.appendChild(h4); }
+          grid = document.createElement('div'); grid.className = 'af-tiles'; d.appendChild(grid);
+        }
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = o.textContent; b.disabled = o.disabled || !!(g && g.disabled);
+        b.setAttribute('aria-pressed', i === cur ? 'true' : 'false');
+        b.addEventListener('click', function () {
+          d.close();
+          if (i === cur) return;
+          SELECT_INDEX.set.call(sel, i); show();
+          sel.dispatchEvent(new Event('input', { bubbles: true }));
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        grid.appendChild(b); list.push(b);
+      });
+      if (find) find.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); d.close(); } }); // not just clear the box
+      if (find) find.addEventListener('input', function () {
+        var q = find.value.trim().toLowerCase();
+        list.forEach(function (b) { b.hidden = q && b.textContent.toLowerCase().indexOf(q) < 0; });
+      });
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); }); // a tap outside the sheet
+      d.addEventListener('close', function () { d.remove(); btn.focus(); });
+      document.body.appendChild(d);
+      d.setAttribute('data-enter', '');
+      d.showModal();
+      requestAnimationFrame(function () { d.removeAttribute('data-enter'); });
+      (find || d.querySelector('[aria-pressed=true]') || list[0] || d).focus();
+    });
+  }
+  function tilesScan(root) {
+    var all = document.documentElement.hasAttribute('data-tiles');
+    (root.querySelectorAll ? root : document).querySelectorAll(all ? 'select:not([multiple]):not([data-tiles=off])' : 'select[data-tiles]:not([data-tiles=off])').forEach(tiles);
+  }
+  var onDom = function (f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); };
+  onDom(function () {
+    tilesScan(document);
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType !== 1) return; if (n.tagName === 'SELECT') tilesScan(n.parentNode || document); else tilesScan(n); }); });
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  });
+
   window.appFont = { options: options, get: get, set: set, buildLabel: buildLabel, updateNotice: updateNotice,
     esc: esc, html: html, safeUrl: safeUrl, parseJSON: parseJSON, randomId: randomId, redact: redact,
     zoomAllowed: zoomAllowed, setZoomAllowed: setZoomAllowed, crashNotice: crashNotice,
     themes: themes, baseThemes: BASE_THEMES, addThemes: addThemes, theme: themeChoice, themeNow: themeNow, setTheme: setTheme,
     cloud: cloud, google: cloud, // google: the helper's first name, kept so older notes still work
-    logSession: logSession,
+    logSession: logSession, tiles: tiles,
     backup: { list: backupList, peek: backupPeek, build: backupBuild, download: backupDownload, open: idbOpen, decode: dec },
     diagnostics: diagnostics, copyDiagnostics: copyDiagnostics, storageInfo: storageInfo, systemTheme: systemTheme,
     whatsNew: whatsNew, checkWhatsNew: checkWhatsNew, setWhatsNewSilenced: setWhatsNewSilenced,
