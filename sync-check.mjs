@@ -22,6 +22,7 @@
 //   export async function has(page, tag) {}        -> true when that change is in the app (after a sync)
 // Results go to sync-results.json, which the standards check's syncsafe column reads.
 import { chromium } from 'playwright-core';
+import { quietChrome } from './quiet.mjs';
 import http from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
@@ -164,7 +165,7 @@ if (FIXTURE) {
   url += `/${slug}/`;
 } else url ||= `https://adervec.github.io/${slug}/`;
 
-const b = await chromium.launch({ channel: 'chrome' });
+const b = await quietChrome();
 const errs = [];
 async function device(dev, viewport) {
   const ctx = await b.newContext({ viewport, serviceWorkers: 'block' });

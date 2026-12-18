@@ -6,6 +6,7 @@
 //   node look-check.mjs GymTracker315,Mise --out ../_review
 // ponytail: the first screen only (no sign-in, no data); deeper screens need seeded states, add when wanted.
 import { chromium } from 'playwright-core';
+import { quietChrome } from './quiet.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,7 +74,7 @@ function measure() {
   };
 }
 
-const b = await chromium.launch({ channel: 'chrome' });
+const b = await quietChrome();
 const sizes = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 800 } };
 const result = { at: new Date().toISOString(), apps: [] };
 for (const a of apps) {

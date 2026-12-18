@@ -2,6 +2,7 @@
 // tokens) and a pretend Google Drive, then drives backup.html and compares the downloaded file.
 // Usage: node backup-check.mjs [--url https://adervec.github.io/portal-beta/backup.html]   (default: this folder, served locally)
 import { chromium } from 'playwright-core';
+import { quietChrome } from './quiet.mjs';
 import http from 'node:http';
 import { readFile, writeFile, mkdtemp } from 'node:fs/promises';
 import os from 'node:os';
@@ -21,7 +22,7 @@ if (!url) {
 }
 const fails = [], ok = (name, cond) => { if (!cond) fails.push(name); };
 const TOKEN = 'ya29.' + 'a'.repeat(40);
-const b = await chromium.launch({ channel: 'chrome' });
+const b = await quietChrome();
 const errs = [];
 // a pretend Google shared by every pretend device: sign-in always succeeds, and the private Drive folder
 // starts with one text and one binary file

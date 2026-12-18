@@ -4,11 +4,12 @@
 // Flags horizontal overflow (with the widest culprit) and tall unclamped text walls.
 // ponytail: first screen only; reports, histories etc. need seeded data (add per-app SMOKE_HASH routes when wanted).
 import { chromium } from 'playwright-core';
+import { quietChrome } from './quiet.mjs';
 const argv = process.argv.slice(2), ui = argv.indexOf('--url'), url = ui >= 0 ? argv[ui + 1] : null;
 const apps = (url ? 'page' : (argv.find(x => !x.startsWith('--') && x !== url) || process.env.ONLY || 'GymTracker315,Tachyread,ChessRetabled,GuitarPicker,BlackMirrorBikeRide,BodybuildingProgressCoach,HandwritingHelper,MicroMiniger,SpeechImprover,MarksmanApp,Run315,learning-pit,MusicStudio,long-gallery,classical-journey,InsightMaster,CelebrityCrusher,Mise')).split(',');
 let flags = 0;
 const sizes = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 800 } };
-const b = await chromium.launch({ channel: 'chrome' });
+const b = await quietChrome();
 for (const a of apps) for (const [label, viewport] of Object.entries(sizes)) {
   const ctx = await b.newContext({ viewport, isMobile: label === 'phone', hasTouch: label === 'phone' });
   const p = await ctx.newPage();

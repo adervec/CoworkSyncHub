@@ -3,6 +3,7 @@
 // Usage: python portal.py build --offline --beta && node hub-check.mjs      (serves site/, opens /portal-beta/)
 //        node hub-check.mjs --url https://adervec.github.io/portal-beta/
 import { chromium } from 'playwright-core';
+import { quietChrome } from './quiet.mjs';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -24,7 +25,7 @@ if (!url) {
 }
 const fails = [], ok = (name, cond) => { if (!cond) fails.push(name); };
 const TOKEN = 'ya29.' + 'h'.repeat(40), drive = {}, errs = []; // drive: the pretend private folder, shared by both devices
-const b = await chromium.launch({ channel: 'chrome' });
+const b = await quietChrome();
 
 async function device(viewport) {
   const ctx = await b.newContext({ viewport });

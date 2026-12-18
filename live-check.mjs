@@ -6,6 +6,7 @@
 // GitHub Pages can take a minute to serve a new deploy, so a failure is retried a few times before
 // it counts. Needs playwright-core and an installed Chrome (GitHub's ubuntu runners have one).
 import { chromium } from 'playwright-core';
+import { quietChrome } from './quiet.mjs';
 
 const args = process.argv.slice(2);
 const url = args.find((a) => /^https?:\/\//.test(a));
@@ -17,7 +18,7 @@ if (!url) { console.error('usage: node live-check.mjs <url> [--tries N] [--wait 
 const NOISE = /ResizeObserver loop|Script error\.?$|chrome-extension:|AbortError|NotAllowedError/;
 
 async function checkOnce() {
-  const browser = await chromium.launch({ channel: 'chrome' });
+  const browser = await quietChrome();
   try {
     const page = await browser.newPage();
     const errors = [];

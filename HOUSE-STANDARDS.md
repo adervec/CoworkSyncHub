@@ -364,6 +364,14 @@ wrong, fix the rule in `standards.mjs` rather than working around it.
       and skins for things inside it (standard 24).
     - There is no status-board column yet: this cannot be read from source. The scan's results are
       on the maker's local review page.
+    - **Signs of a generic AI look (advice, never a failure).** The maker keeps a list of tells that
+      make a page read as machine-made. Weigh them when designing or restyling: one is fine when it
+      does a job, a pile of them is the problem. Arrows on every button; little dots between words;
+      eyebrow labels and pills above headlines; cream backgrounds; one italic word in a headline;
+      sparkle icons; everything in a card; the word "quiet" (and "real"); numbered sections;
+      pulsing green dots; blurry glows behind the hero; Instrument Serif; coloured left borders;
+      three icon cards in a row; made-up stats; two-word sentences; sections fading in on scroll;
+      dithering. Prefer plain, specific words and a layout the content actually needs.
 
 30. **Sync without overwrites.** A reader uses the same app on a phone and on a desktop (where the
     runner lives), sometimes offline. No device may ever replace newer data in the cloud with an
@@ -444,3 +452,9 @@ wrong, fix the rule in `standards.mjs` rather than working around it.
       `replay.js` with a range.
 
 ## Working habits
+
+- **Tests make no sound.** A browser test runs muted and speaks at volume 0, so tests that run late
+  at night never play audio or robot voices. Speech still runs and its events still fire, so tests
+  that wait on them keep working. With Playwright: `args: ['--mute-audio']` in the launch options,
+  plus an init script that sets `volume = 0` on every utterance (Windows speech ignores the mute).
+  The hub's own `quiet.mjs` (`quietChrome()`) does both.
