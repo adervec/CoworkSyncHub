@@ -15,7 +15,8 @@ wrong, fix the rule in `standards.mjs` rather than working around it.
 - **`https://adervec.github.io/font.js`**: load it in `<head>` (not deferred). It gives the house
   font, the font picker, the "Allow pinch-zoom" option (off by default), reduced motion, a focus
   ring, storage persistence, the build stamp, the update notice, the crash notice, the About panel,
-  what's new, diagnostics, and the offline pill. Body text uses `var(--app-font, <old stack>)`, and
+  what's new, diagnostics, the offline pill, tiles for dropdowns (`data-tiles`), the working bar
+  (`appFont.busy`) and the sync hold (`appFont.cloud.hold`). Body text uses `var(--app-font, <old stack>)`, and
   `<app-font-picker></app-font-picker>` goes in settings (it brings the build stamp and About panel).
   Describe the app with optional meta tags: `app-name`, `app-version`, `app-whatsnew`,
   `app-license`, `app-source`, `app-data-note`.
@@ -471,6 +472,30 @@ wrong, fix the rule in `standards.mjs` rather than working around it.
     - The standards check's `phone` column warns on native dropdowns left in the source. The look
       scan (look-check.mjs) measures each app's start screen on a phone: how many screens tall,
       targets under 44 px, text under 12 px, native dropdowns. Its numbers are on the review page.
+
+34. **Never leave me guessing, never interrupt me.** Two things should be obvious at every moment:
+    whether the app is working or stuck, and that background sync will wait for me.
+    - **Show when it is working.** Anything that can take longer than a blink (opening a book,
+      building a chart, importing, exporting, a sync I asked for) goes through `appFont.busy(work,
+      'Importing')`. A thin bar slides along the top after 150 ms, so fast work never flickers. The
+      bar moves on the browser's compositor, so it keeps moving even while heavy work blocks the page:
+      moving means working, frozen means really stuck. The button that started it shows it too
+      (disabled, "Importing…") and shows the result or the error when it ends. No dead taps: every
+      tap answers within 100 ms, even if only by pressing in.
+    - **Heavy work does not freeze the screen.** Split long loops (`await` a frame every ~50 ms) or
+      move them to a worker; never block typing, playback or a timer for more than a moment.
+    - **Sync never interrupts an activity.** A typing run, a reading session, a workout, a ride, a
+      recording, a game: while one runs, background sync does not save pulled data, re-render the
+      screen, move focus, show a toast or banner, or reload. Start the activity with
+      `const release = appFont.cloud.hold('typing run')` and call `release()` when it ends (or is
+      left). `syncDoc` waits while held; one already running drops what it pulled and starts over
+      afterwards, re-reading this device's data, so nothing done meanwhile is lost. An app with its
+      own sync code checks `appFont.cloud.held()` or awaits `appFont.cloud.whenFree()` before it
+      pulls, applies or pushes, and its timers, focus and visibility triggers do the same.
+    - **Sync shows itself quietly:** a small cloud mark in a corner (syncing, synced, offline,
+      needs sign-in), never a popup. What arrived from another device appears when the activity ends.
+    - The standards check's `calm` column warns when an app syncs with no hold, or never uses
+      `appFont.busy`. `calm-check.mjs` tests both helpers in font.js.
 
 ## Working habits
 

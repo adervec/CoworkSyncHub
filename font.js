@@ -1165,7 +1165,22 @@
     });
   }
   function textHash(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36) + ':' + t.length; }
+  // House standard 34: sync never interrupts an activity. var release = appFont.cloud.hold('typing run');
+  // ... release(). While anything is held, syncDoc waits to start, and a sync already running never applies
+  // what it pulled: it starts over (re-reading this device's data) once the hold ends, so nothing typed
+  // meanwhile is lost. Apps with their own sync check appFont.cloud.held() or await appFont.cloud.whenFree().
+  var holds = 0, freeWaiters = [], RESTART = {};
+  function hold() {
+    holds++; var done = false;
+    return function release() {
+      if (done) return; done = true;
+      if (--holds === 0) { var w = freeWaiters; freeWaiters = []; w.forEach(function (f) { f(); }); }
+    };
+  }
+  function whenFree() { return holds ? new Promise(function (r) { freeWaiters.push(r); }) : Promise.resolve(); }
+  cloud.hold = hold; cloud.whenFree = whenFree; cloud.held = function () { return holds > 0; };
   function syncDoc(name, h, depth) {
+    if (holds) return whenFree().then(function () { return syncDoc(name, h, depth); });
     var key = SYNC_KEY(name), seen = {}, local, st, remote = null, pulled = false;
     try { seen = JSON.parse(store.get(key) || '{}'); } catch (e) { /* first sync */ }
     var remember = function (s, hsh) { store.set(key, JSON.stringify({ version: s ? String(s.version) : '', hash: hsh })); };
@@ -1176,10 +1191,12 @@
       var doc = local;
       if (remote != null) {
         doc = local == null ? remote : h.merge(local, remote);
+        if (holds) return RESTART; // an activity began mid-sync: apply nothing now, redo it after
         if (stableJSON(doc) !== stableJSON(local)) { pulled = true; return Promise.resolve(h.save(doc)).then(function () { return doc; }); }
       }
       return doc;
     }).then(function (doc) {
+      if (doc === RESTART) return syncDoc(name, h, depth); // waits for the hold to end itself
       var mine = doc == null ? '' : textHash(stableJSON(doc)), theirs = remote != null ? textHash(stableJSON(remote)) : seen.hash;
       if (doc == null || (st && mine === theirs)) { if (st) remember(st, theirs); return { pulled: pulled, pushed: false }; }
       return cloud.stat(name).then(function (s2) { // look once more right before writing: did another device write meanwhile?
@@ -1503,11 +1520,50 @@
     }).observe(document.documentElement, { childList: true, subtree: true });
   });
 
+  // House standard 34: never leave the reader guessing whether the app is working or stuck.
+  // appFont.busy(work, label): work is a promise, or a function (sync or async). A thin bar slides along the top
+  // after 150 ms (no flicker for fast work) until it settles. Its motion is a CSS transform, which the browser
+  // animates off the main thread, so it keeps moving even while heavy work blocks the page: moving = working,
+  // frozen = really stuck. A function's bar shows at once and the function runs only after it has painted. Returns the work's own result.
+  var busyCount = 0, busyBar = null, busyTimer = null;
+  function busyOn(label, now) {
+    if (busyCount++ && !now) return;
+    clearTimeout(busyTimer);
+    var show = function () {
+      busyTimer = null;
+      if (!busyBar) {
+        var st = document.createElement('style');
+        st.textContent = '.af-busy{position:fixed;inset:0 0 auto 0;height:3px;z-index:2147483647;overflow:hidden;pointer-events:none}' +
+          '.af-busy::after{content:"";position:absolute;inset:0;width:30%;background:var(--t-accent,#4a8cff);animation:af-busy 1.1s linear infinite;will-change:transform}' +
+          '@keyframes af-busy{from{transform:translateX(-100%)}to{transform:translateX(340%)}}' +
+          '@media (prefers-reduced-motion:reduce){.af-busy::after{width:100%;opacity:.7}}'; // still: a full bar, no sliding
+        document.head.appendChild(st);
+        busyBar = document.createElement('div'); busyBar.className = 'af-busy'; busyBar.setAttribute('role', 'progressbar');
+      }
+      busyBar.setAttribute('aria-label', label || tr('Working…'));
+      document.body.appendChild(busyBar); document.documentElement.setAttribute('aria-busy', 'true');
+    };
+    if (now) show(); else if (!busyBar || !busyBar.isConnected) busyTimer = setTimeout(show, 150);
+  }
+  function busyOff() {
+    if (--busyCount > 0) return;
+    busyCount = 0; clearTimeout(busyTimer); busyTimer = null;
+    if (busyBar) busyBar.remove(); document.documentElement.removeAttribute('aria-busy');
+  }
+  function busy(work, label) {
+    var fn = typeof work === 'function';
+    busyOn(label, fn); // a function may block the page at once, so its bar shows straight away
+    var p = fn
+      ? new Promise(function (r) { requestAnimationFrame(function () { setTimeout(r, 0); }); }).then(work)
+      : Promise.resolve(work);
+    return p.then(function (v) { busyOff(); return v; }, function (e) { busyOff(); throw e; });
+  }
+
   window.appFont = { options: options, get: get, set: set, buildLabel: buildLabel, updateNotice: updateNotice,
     esc: esc, html: html, safeUrl: safeUrl, parseJSON: parseJSON, randomId: randomId, redact: redact,
     zoomAllowed: zoomAllowed, setZoomAllowed: setZoomAllowed, crashNotice: crashNotice,
     themes: themes, baseThemes: BASE_THEMES, addThemes: addThemes, theme: themeChoice, themeNow: themeNow, setTheme: setTheme,
-    cloud: cloud, google: cloud, // google: the helper's first name, kept so older notes still work
+    cloud: cloud, google: cloud, busy: busy, // google: the helper's first name, kept so older notes still work
     logSession: logSession, tiles: tiles,
     backup: { list: backupList, peek: backupPeek, build: backupBuild, download: backupDownload, open: idbOpen, decode: dec },
     diagnostics: diagnostics, copyDiagnostics: copyDiagnostics, storageInfo: storageInfo, systemTheme: systemTheme,

@@ -327,6 +327,14 @@ const CHECKS = [
     const native = a.text.reduce((n, x) => n + (x.f === 'font.js' ? 0 : (x.t.match(/<select\b(?![^>]*\b(data-tiles(?!=["']?off)|multiple)\b)[^>]*>/gi) || []).length + (x.t.match(/createElement\(\s*['"]select['"]\s*\)/g) || []).length), 0);
     return native ? warn(`${native} native dropdown${native > 1 ? 's' : ''}: add data-tiles, or tiles in the page (standard 33)`) : ok();
   }],
+  ['calm', 'Shows when working; sync never interrupts', (a) => {
+    const syncs = a.has(/upload\/drive\/v3\/files|\.syncDoc\(|appFont\??\.(cloud|google)\.(write|read)\(/);
+    const holds = a.has(/\.(hold\(\s*['"`]|whenFree\(\)|held\(\))/); // appFont.cloud.hold('typing run'), or an alias's
+    const why = [];
+    if (syncs && !holds) why.push('sync can land mid-activity: wrap runs and sessions in appFont.cloud.hold()');
+    if (!a.has(/appFont\??\.busy\(/)) why.push('no working indicator: wrap slow work in appFont.busy()');
+    return why.length ? warn(why.join('; ') + ' (standard 34)') : ok();
+  }],
   ['notes', 'Agent notes import the house standards', (a) => {
     const here = path.join(a.root, 'CLAUDE.md'), up = path.join(path.dirname(a.root), 'CLAUDE.md');
     const f = existsSync(here) ? here : (path.basename(a.root) === 'site' && existsSync(up) ? up : null);
@@ -440,6 +448,9 @@ function selftest() {
   eq(check('phone', fake('<select id="u"><option>kg</option></select>')), 'warn', 'a native dropdown warns');
   eq(check('phone', fake('<select id="u" data-tiles><option>kg</option></select>')), 'ok', 'data-tiles passes');
   eq(check('phone', fake('<html lang="en" data-tiles><select id="u"></select>')), 'ok', 'tiles for every select passes');
+  eq(check('calm', fake("G.syncDoc('a', h); appFont.busy(save());")), 'warn', 'sync without a hold around activities warns');
+  eq(check('calm', fake("G.syncDoc('a', h); logSession({}); const r = appFont.cloud.hold('run'); appFont.busy(save());")), 'ok', 'a hold and a busy bar pass');
+  eq(check('calm', fake("save();")), 'warn', 'no busy bar warns');
   eq(check('replay', fake('appFont.logSession({ kind: "run" })')), 'FAIL', 'activity without a replay fails');
   eq(check('replay', fake('appFont.logSession({}); const r = new MediaRecorder(canvas.captureStream(0))')), 'warn', 'an own replay warns');
   eq(check('replay', fake('appFont.logSession({}); <script src="https://adervec.github.io/replay.js"></script> replay.make({ from: a, to: b })')), 'ok', 'replay.js with a range passes');
