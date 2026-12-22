@@ -80,7 +80,18 @@ ok('"Got it" hides it, and it stays hidden for that stall', !(await watch(threeD
 ok('a new stall shows it again', await watch(ago(5), 'ok'));
 ok('a runner back on time clears it', !(await watch(ago(0.2), 'ok')));
 ok('a runner that runs but fails shows it', await watch(ago(0.3), 'failed'));
+// a hold keeps the screen awake (standard 37), and lets go when released
+const lock = await p.evaluate(async () => {
+  const log = [];
+  Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { log.push('on'); return { release: async () => log.push('off'), addEventListener() {} }; } } });
+  const r = appFont.cloud.hold('workout'); await new Promise((z) => setTimeout(z, 20));
+  const on = appFont.cloud.awake(); r(); await new Promise((z) => setTimeout(z, 20));
+  const r2 = appFont.cloud.hold('reading', { awake: false }); r2();
+  return { on, off: !appFont.cloud.awake(), log: log.join() };
+});
+ok('a hold keeps the screen awake', lock.on);
+ok('release lets the screen sleep; awake:false never asks', lock.off && lock.log === 'on,off');
 ok('no page errors', !errs.length);
 await b.close(); server.close();
 if (fails.length || errs.length) { console.log('calm-check: FAIL\n  ' + fails.concat(errs).join('\n  ')); process.exit(1); }
-console.log('calm-check: ok (19 checks)');
+console.log('calm-check: ok (21 checks)');

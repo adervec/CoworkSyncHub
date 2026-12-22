@@ -1170,15 +1170,30 @@
   // what it pulled: it starts over (re-reading this device's data) once the hold ends, so nothing typed
   // meanwhile is lost. Apps with their own sync check appFont.cloud.held() or await appFont.cloud.whenFree().
   var holds = 0, freeWaiters = [], RESTART = {};
-  function hold() {
-    holds++; var done = false;
+  // House standard 37: a hold also keeps the screen awake (Wake Lock), taken again when the page returns to the
+  // front, since the browser drops it whenever the page is hidden. hold('reading', { awake: false }) skips that.
+  var awakeHolds = 0, wake = null;
+  function wakeUp() {
+    if (!awakeHolds || wake || document.visibilityState !== 'visible' || !navigator.wakeLock) return;
+    wake = 'asking';
+    navigator.wakeLock.request('screen').then(function (l) {
+      if (!awakeHolds) { l.release(); wake = null; return; }
+      wake = l; l.addEventListener('release', function () { if (wake === l) wake = null; });
+    }, function () { wake = null; /* low battery or not allowed: the screen just sleeps as usual */ });
+  }
+  document.addEventListener('visibilitychange', wakeUp);
+  function hold(why, opts) {
+    var awake = !(opts && opts.awake === false);
+    holds++; if (awake) { awakeHolds++; wakeUp(); }
+    var done = false;
     return function release() {
       if (done) return; done = true;
+      if (awake && --awakeHolds === 0 && wake && wake.release) { wake.release(); wake = null; }
       if (--holds === 0) { var w = freeWaiters; freeWaiters = []; w.forEach(function (f) { f(); }); }
     };
   }
   function whenFree() { return holds ? new Promise(function (r) { freeWaiters.push(r); }) : Promise.resolve(); }
-  cloud.hold = hold; cloud.whenFree = whenFree; cloud.held = function () { return holds > 0; };
+  cloud.hold = hold; cloud.awake = function () { return !!(wake && wake.release); }; cloud.whenFree = whenFree; cloud.held = function () { return holds > 0; };
   function syncDoc(name, h, depth) {
     if (holds) return whenFree().then(function () { return syncDoc(name, h, depth); });
     var key = SYNC_KEY(name), seen = {}, local, st, remote = null, pulled = false;

@@ -335,6 +335,40 @@ const CHECKS = [
     if (!a.has(/appFont\??\.busy\(/)) why.push('no working indicator: wrap slow work in appFont.busy()');
     return why.length ? warn(why.join('; ') + ' (standard 34)') : ok();
   }],
+  // 35-44: quality of life. Rough source signals, warnings only: each points at what to look at, not a verdict.
+  ['undo', 'Undo, not "Are you sure?"', (a) => {
+    const asks = a.text.reduce((n, x) => n + (x.f === 'font.js' ? 0 : (x.t.match(/(^|[^.\w])confirm\(\s*[`'"\w]/g) || []).length), 0);
+    const why = [];
+    if (asks) why.push(`${asks} confirm() popup${asks > 1 ? 's' : ''}: delete at once with Undo`);
+    if (!a.has(/\bundo\b/i)) why.push('no undo');
+    return why.length ? warn(why.join('; ') + ' (standard 35)') : ok();
+  }],
+  ['resume', 'Picks up where I left off', (a) =>
+    a.has(/\b(resume|inProgress|in-progress|draft|unfinished|restoreSession|lastScreen|lastRoute)\b/i) ? ok() : warn('no in-progress state saved that the check can find (standard 36)')],
+  ['awake', 'Screen stays on during an activity', (a) => {
+    if (!a.has(/logSession\(|\bworkout\b|\btimer\b|getUserMedia|MediaRecorder/i)) return ['-', 'no activity found'];
+    return a.has(/wakeLock|\.hold\(\s*['"`]/) ? ok() : warn('an activity with no wake lock: appFont.cloud.hold(\'workout\') keeps the screen on (standard 37)');
+  }],
+  ['fast', 'Fast with years of data', (a) =>
+    a.files.some((f) => /(years|big-?history|stress)/i.test(f) && /test|spec|check/i.test(f)) || a.has(/\bbigHistory\b/) ? ok() : warn('no 5-years-of-data test (standard 38)')],
+  ['back', 'Back does what you expect', (a) =>
+    a.has(/history\.pushState|hashchange|popstate|createBrowserRouter|createHashRouter|useNavigate/) ? ok() : warn('screens have no addresses, so back leaves the app (standard 39)')],
+  ['input', 'Input made for a phone', (a) => {
+    if (!a.has(/<input\b|createElement\(\s*['"]input['"]/)) return ['-', 'no inputs'];
+    return a.has(/inputmode|inputMode|type=["']?number|type\s*=\s*['"]number/) ? ok() : warn('no number pad anywhere: set inputmode or type="number" (standard 40)');
+  }],
+  ['prefs', 'Set it once, every app follows', (a) =>
+    a.has(/(localStorage|store|prefs|settings)[\w.]*\(?\s*\[?['"`][\w-]*units?['"`]/i) && !a.has(/appFont\??\.units\(/) ? warn('keeps its own units setting: use appFont.units() (standard 41)') : ok()],
+  ['empty', 'No blank screens', (a) =>
+    a.has(/nothing (here )?yet|no \w+( \w+)? yet|your first|get started|empty-state|emptyState|sample data/i) ? ok() : warn('no empty-state text found (standard 42)')],
+  ['keys', 'Same keys everywhere, ? lists them', (a) =>
+    a.has(/key\s*===?\s*['"]\?['"]|['"]\?['"]\s*===?\s*\w*\.?key/) ? ok() : warn('no ? key list (standard 43)')],
+  ['install', 'Installable, with shortcuts', (a) => {
+    const m = a.files.find((f) => /(^|\/)(manifest\.(webmanifest|json)|[\w-]+\.webmanifest)$/.test(f) && !/node_modules|dist\/|cowork/.test(f));
+    const t = m ? readFileSync(path.join(a.root, m), 'utf8') : a.all;
+    if (!m && !a.has(/rel=["']?manifest/)) return warn('not installable: no manifest (standard 44)');
+    return /"shortcuts"\s*:/.test(t) ? ok() : warn('a manifest without shortcuts (standard 44)');
+  }],
   ['notes', 'Agent notes import the house standards', (a) => {
     const here = path.join(a.root, 'CLAUDE.md'), up = path.join(path.dirname(a.root), 'CLAUDE.md');
     const f = existsSync(here) ? here : (path.basename(a.root) === 'site' && existsSync(up) ? up : null);
@@ -451,6 +485,18 @@ function selftest() {
   eq(check('calm', fake("G.syncDoc('a', h); appFont.busy(save());")), 'warn', 'sync without a hold around activities warns');
   eq(check('calm', fake("G.syncDoc('a', h); logSession({}); const r = appFont.cloud.hold('run'); appFont.busy(save());")), 'ok', 'a hold and a busy bar pass');
   eq(check('calm', fake("save();")), 'warn', 'no busy bar warns');
+  eq(check('undo', fake("if (confirm('Delete?')) del(); showUndo();")), 'warn', 'a confirm popup warns');
+  eq(check('undo', fake("del(); toast('Deleted', { undo });")), 'ok', 'undo passes');
+  eq(check('awake', fake("logSession({}); const r = appFont.cloud.hold('workout');")), 'ok', 'a hold keeps it awake');
+  eq(check('awake', fake("logSession({});")), 'warn', 'an activity with no wake lock warns');
+  eq(check('back', fake("history.pushState({}, '', '#/x')")), 'ok', 'addresses pass');
+  eq(check('input', fake('<input id="w">')), 'warn', 'inputs without a number pad warn');
+  eq(check('input', fake('<input id="w" inputmode="decimal">')), 'ok', 'inputmode passes');
+  eq(check('prefs', fake("localStorage.getItem('gym-units')")), 'warn', 'an own units setting warns');
+  eq(check('prefs', fake("localStorage.getItem('gym-units'); appFont.units()")), 'ok', 'reading the shared units passes');
+  eq(check('keys', fake("if (e.key === '?') showKeys();")), 'ok', 'a ? list passes');
+  eq(check('install', fake('<link rel="manifest" href="m.json"> "shortcuts": []')), 'ok', 'shortcuts pass');
+  eq(check('install', fake('<link rel="manifest" href="m.json">')), 'warn', 'no shortcuts warns');
   eq(check('replay', fake('appFont.logSession({ kind: "run" })')), 'FAIL', 'activity without a replay fails');
   eq(check('replay', fake('appFont.logSession({}); const r = new MediaRecorder(canvas.captureStream(0))')), 'warn', 'an own replay warns');
   eq(check('replay', fake('appFont.logSession({}); <script src="https://adervec.github.io/replay.js"></script> replay.make({ from: a, to: b })')), 'ok', 'replay.js with a range passes');

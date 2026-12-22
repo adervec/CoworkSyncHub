@@ -502,6 +502,63 @@ wrong, fix the rule in `standards.mjs` rather than working around it.
     - The standards check's `calm` column warns when an app syncs with no hold, or never uses
       `appFont.busy`. `calm-check.mjs` tests both helpers in font.js.
 
+35. **Undo, not "Are you sure?"** Deleting or overwriting something (a set, a book, a session, a
+    plan) happens at once and shows "Undo" for about 8 seconds. Deleted things go to a trash kept
+    for 30 days (a record with `deleted: true` and a time, which sync already carries as a
+    tombstone), with a way to restore them. A confirmation popup is kept only for wiping
+    everything, and `confirm()` is never used. The `undo` column warns on `confirm(` and on an app
+    with no undo at all.
+
+36. **Pick up where I left off.** Reopening the app, a reload, or the phone killing the tab brings
+    back the same screen, scroll position and anything in progress: a run, a workout, a timer, a
+    half-written entry. Save in-progress state as it changes (not on `beforeunload`, which phones
+    skip) and offer "Resume" or "Discard" on return. The `resume` column warns when an app saves
+    no in-progress state that it can find.
+
+37. **The screen stays on during an activity.** A workout, a reading or typing run, a ride, a
+    recording: the phone must not dim or lock mid-way. `appFont.cloud.hold('workout')` (standard
+    34) already does this with the Wake Lock API and lets go on `release()`; pass
+    `{ awake: false }` for an activity that doesn't need it. The `awake` column warns when an app
+    records activity but never holds or asks for a wake lock.
+
+38. **Starts fast, stays fast with years of data.** Something useful is on screen within about
+    1 second on a phone, drawn from this device first and refreshed from the cloud after. Every app
+    has a test that loads 5 years of made-up history (never real data, standard 26) and checks
+    that the start screen, the history and the charts stay quick: long lists show a page at a
+    time, charts sum by week or month. The `fast` column warns when no such test exists (a test
+    file with `years` or `big-history` in its name or a `bigHistory` helper).
+
+39. **Back does what you expect.** Android's back gesture and the browser's back button close the
+    open sheet or dialog, then go up one screen; they never leave the app or lose work. Every
+    screen has its own address (`#/history/2026-12`) so a link or a reload lands on it. The
+    `back` column warns when an app never uses `history.pushState` or `hashchange`.
+
+40. **Input made for a phone.** Number fields bring up the number pad (`inputmode="decimal"` or
+    `numeric`, or `type="number"`); new entries start from last time (last session's weights, the
+    usual meal); half-typed forms are kept as drafts (see 36); `enterkeyhint` says what Enter
+    does. The `input` column warns when an app has inputs but never sets `inputmode` or
+    `type="number"`.
+
+41. **Set it once, every app follows.** Language, units, first day of the week, clock and date
+    style come from font.js (`appFont.units()`, `appFont.weekStart()`, `appFont.fmt.*`), set in
+    any app's font picker and shared by all. Name and picture come from the account (standard 1).
+    An app does not ask for any of these again. The `prefs` column warns when an app keeps its
+    own units setting.
+
+42. **No blank screens.** A first run or an empty list says in one sentence what goes there and
+    offers the one tap that starts it ("Log your first workout"), with optional sample data that
+    is clearly marked and removed in one tap. The `empty` column warns when an app has no
+    empty-state text it can find; the look scan shows each app's first-run screen.
+
+43. **Keyboard on a desktop.** The same keys in every app: Space starts or pauses, Esc goes back
+    or closes, `/` searches, arrow keys move, and `?` shows the list. Never steal a key while a
+    text field has focus. The `keys` column warns when an app has no `?` key list.
+
+44. **Feels like a real app on the phone.** Installable (a manifest, icons, `display:
+    standalone`), with home-screen shortcuts for the main actions (`shortcuts`: "Start workout",
+    "Continue reading") and, where it fits, a `share_target` so a link, text or file can be shared
+    into the app. The `install` column warns on a manifest without `shortcuts`.
+
 ## Working habits
 
 - **Tests make no sound.** A browser test runs muted and speaks at volume 0, so tests that run late

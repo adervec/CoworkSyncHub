@@ -29,7 +29,8 @@ EXTRA = ["MacroTrackro", "LanguageLab"]  # folders worth watching that may not b
 STANDARD_OF = {"drive": 1, "pfp": 1, "font": 2, "cowork": 3, "license": 4, "ci": 5, "data": 6, "gated": 7, "live": 7, "3p": 8,
                "updates": 9, "whatsnew": 9, "days": 10, "branch": 11, "a11y": 12, "crash": 13, "theme": 14, "about": 15,
                "aireview": 18, "notes": 19, "i18n": 20, "sec": 22, "supply": 22, "datainv": 23, "themes": 24, "ledger": 25,
-               "leak": 26, "overlap": 27, "iso": 28, "syncsafe": 30, "reuse": 31, "replay": 32, "phone": 33, "calm": 34}
+               "leak": 26, "overlap": 27, "iso": 28, "syncsafe": 30, "reuse": 31, "replay": 32, "phone": 33, "calm": 34,
+               "undo": 35, "resume": 36, "awake": 37, "fast": 38, "back": 39, "input": 40, "prefs": 41, "empty": 42, "keys": 43, "install": 44}
 # the order gaps should be worked in (the adoption order put to the maker); anything else follows in column order
 ORDER = ["leak", "syncsafe", "sec", "supply", "datainv", "data", "cowork", "ci", "gated", "live", "drive", "pfp", "themes", "ledger", "overlap", "i18n"]
 GROUP = {"lift": "Fitness and body", "cardio": "Fitness and body", "ride": "Fitness and body", "checkin": "Fitness and body", "cook": "Fitness and body",
