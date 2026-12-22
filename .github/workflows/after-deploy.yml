@@ -36,7 +36,10 @@ jobs:
         with:
           repository: adervec/CoworkSyncHub
           path: hub
-          sparse-checkout: live-check.mjs
+          # quiet.mjs is imported by live-check.mjs
+          sparse-checkout: |
+            live-check.mjs
+            quiet.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
