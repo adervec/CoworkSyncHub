@@ -494,6 +494,11 @@ wrong, fix the rule in `standards.mjs` rather than working around it.
       pulls, applies or pushes, and its timers, focus and visibility triggers do the same.
     - **Sync shows itself quietly:** a small cloud mark in a corner (syncing, synced, offline,
       needs sign-in), never a popup. What arrived from another device appears when the activity ends.
+    - **Say when Cowork sync has stopped.** Every page that loads cowork.js gets this from font.js
+      with no app code: when signed in, it reads the runner's report on load and on return to the
+      front, and if the runner is more than two intervals late (or its answering job failed) a red
+      bar names the computer and when it last ran, with a link to Settings. "Got it" hides it until
+      the next stall. Nobody should find out three days later.
     - The standards check's `calm` column warns when an app syncs with no hold, or never uses
       `appFont.busy`. `calm-check.mjs` tests both helpers in font.js.
 

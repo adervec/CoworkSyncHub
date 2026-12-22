@@ -65,7 +65,22 @@ ok('afterwards nothing typed during the activity is lost', await p.evaluate(() =
   return ids === 'desk,phone,tablet,typed-before,typed-during';
 }));
 
+// the runner watch: a late runner shows a bar, "Got it" hides it until the next stall, a fresh one shows none
+const watch = (at, state) => p.evaluate(([at, state]) => {
+  window.cowork = window.cowork || {}; appFont.getAccount = () => ({ name: 'x' }); appFont.cloud.signIn = async () => {};
+  appFont.cloud.read = async (n) => n === 'hub-runner-status.json' ? JSON.stringify({ at, host: 'desk', every_minutes: 30, jobs: { replies: { state } } }) : null;
+  return appFont.runnerWatch(true).then(() => !!document.getElementById('app-runner-late'));
+}, [at, state]);
+const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+const threeDays = ago(72);
+ok('a runner silent for 3 days shows the bar', await watch(threeDays, 'ok'));
+ok('the bar names the computer and when', /desk.*3 days ago/.test(await p.textContent('#app-runner-late')));
+await p.click('#app-runner-late button');
+ok('"Got it" hides it, and it stays hidden for that stall', !(await watch(threeDays, 'ok')));
+ok('a new stall shows it again', await watch(ago(5), 'ok'));
+ok('a runner back on time clears it', !(await watch(ago(0.2), 'ok')));
+ok('a runner that runs but fails shows it', await watch(ago(0.3), 'failed'));
 ok('no page errors', !errs.length);
 await b.close(); server.close();
 if (fails.length || errs.length) { console.log('calm-check: FAIL\n  ' + fails.concat(errs).join('\n  ')); process.exit(1); }
-console.log('calm-check: ok (13 checks)');
+console.log('calm-check: ok (19 checks)');

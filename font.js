@@ -1520,6 +1520,44 @@
     }).observe(document.documentElement, { childList: true, subtree: true });
   });
 
+  // House standard 34: say so when Cowork sync has stopped. On any page that loads cowork.js, with a cloud
+  // sign-in, font.js reads the runner's report (hub-runner-status.json, written after every run) on load and
+  // when the page comes back to the front (at most every 10 minutes). If the last run is more than two
+  // intervals late, or its answering job failed, a bar says when it last ran and on which computer, until the runner is back or
+  // "Got it" (which lasts until the next stall). Never during a held activity.
+  var runnerChecked = 0;
+  function runnerWatch(now) {
+    var A = window.appFont;
+    if (!window.cowork || !A.getAccount() || A.cloud.held() || (!now && Date.now() - runnerChecked < 10 * 60000)) return Promise.resolve();
+    runnerChecked = Date.now();
+    return A.cloud.signIn({ silent: true }).then(function () { return A.cloud.read('hub-runner-status.json'); }).then(function (t) {
+      var st = t ? A.parseJSON(t, 2e5) : null, old = document.getElementById('app-runner-late');
+      var late = st && st.at && Date.now() - Date.parse(st.at) > ((st.every_minutes || 30) * 2 + 10) * 60000;
+      var failing = st && st.jobs && st.jobs.replies && st.jobs.replies.state === 'failed';
+      if (!(late || failing) || store.get('runner-late-ok') === st.at) { if (old) old.remove(); return; }
+      if (old) return;
+      var bar = document.createElement('div');
+      bar.id = 'app-runner-late'; bar.setAttribute('role', 'status');
+      bar.style.cssText = 'position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147482999;' +
+        'display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:10px;' +
+        'background:#5c1a1a;color:#fff;font:14px/1.3 var(--app-font,system-ui,sans-serif);box-shadow:0 6px 24px rgba(0,0,0,.45)';
+      var text = document.createElement('span');
+      text.textContent = (late ? tr('Cowork sync has stopped: the runner on {host} last ran {when}. Is that computer on?')
+        : tr('Cowork sync is failing on {host} (last tried {when}).'))
+        .replace('{host}', st.host || '?').replace('{when}', A.fmt.relative(st.at));
+      var link = document.createElement('a');
+      link.href = '/portal/settings.html'; link.textContent = tr('Details'); link.style.color = 'inherit';
+      var ok = document.createElement('button');
+      ok.type = 'button'; ok.textContent = tr('Got it');
+      ok.style.cssText = 'font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:7px;padding:4px 10px;cursor:pointer;min-height:44px';
+      ok.addEventListener('click', function () { store.set('runner-late-ok', st.at); bar.remove(); });
+      bar.append(text, link, ok);
+      document.documentElement.appendChild(bar); // on <html>, so an app re-rendering <body> cannot wipe it
+    }).catch(function () { /* offline or signed out: the offline pill and account chip already say so */ });
+  }
+  window.addEventListener('load', function () { setTimeout(runnerWatch, 3000); }); // after cowork.js and the app have started
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') runnerWatch(); });
+
   // House standard 34: never leave the reader guessing whether the app is working or stuck.
   // appFont.busy(work, label): work is a promise, or a function (sync or async). A thin bar slides along the top
   // after 150 ms (no flicker for fast work) until it settles. Its motion is a CSS transform, which the browser
@@ -1564,7 +1602,7 @@
     zoomAllowed: zoomAllowed, setZoomAllowed: setZoomAllowed, crashNotice: crashNotice,
     themes: themes, baseThemes: BASE_THEMES, addThemes: addThemes, theme: themeChoice, themeNow: themeNow, setTheme: setTheme,
     cloud: cloud, google: cloud, busy: busy, // google: the helper's first name, kept so older notes still work
-    logSession: logSession, tiles: tiles,
+    logSession: logSession, tiles: tiles, runnerWatch: runnerWatch,
     backup: { list: backupList, peek: backupPeek, build: backupBuild, download: backupDownload, open: idbOpen, decode: dec },
     diagnostics: diagnostics, copyDiagnostics: copyDiagnostics, storageInfo: storageInfo, systemTheme: systemTheme,
     whatsNew: whatsNew, checkWhatsNew: checkWhatsNew, setWhatsNewSilenced: setWhatsNewSilenced,
