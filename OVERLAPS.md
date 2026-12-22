@@ -18,6 +18,10 @@ Reviewed: 2026-11-20
 Seeded by the QA lead from each app's own description and data inventory, not from a full read of
 the code: an app's session should correct anything here that is wrong.
 
+## Across all apps
+
+- [planned] every app + the hub: goals live in each app apart, so nobody sees the whole load -> one shared goals file (waiting on GymTracker's goal format); the hub adds up what the goals ask for (hours a week, training load, recovery) against what the session ledger shows was done, says when the total is too little or too much, and points at goals that pull against each other or overlap (a run that serves a Run315 goal and a CelebrityCrusher feat counts once). The daily brief is built on it.
+
 ## Fitness and body
 
 - [idea] GymTracker + Run315 + CelebrityCrusher + BlackMirrorBikeRide: each takes in the same Garmin and Strava activities its own way -> fetch once (the runner's Garmin and Strava connectors), keep one `shared-activities.json` in the shared Drive folder with Run315 as owner, the others read it
