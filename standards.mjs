@@ -354,7 +354,10 @@ const CHECKS = [
   ['back', 'Back does what you expect', (a) =>
     a.has(/history\.pushState|hashchange|popstate|createBrowserRouter|createHashRouter|useNavigate/) ? ok() : warn('screens have no addresses, so back leaves the app (standard 39)')],
   ['input', 'Input made for a phone', (a) => {
-    if (!a.has(/<input\b|createElement\(\s*['"]input['"]/)) return ['-', 'no inputs'];
+    const tags = a.all.match(/<input\b[^>]*/g) || [], made = a.has(/createElement\(\s*['"]input['"]/);
+    if (!tags.length && !made) return ['-', 'no inputs'];
+    // search boxes, ticks, sliders and file pickers never take a typed number
+    if (!made && tags.every((t) => /\btype\s*=\s*["']?(search|checkbox|radio|range|file|hidden|color)\b/.test(t))) return ['-', 'no number fields'];
     return a.has(/inputmode|inputMode|type=["']?number|type\s*=\s*['"]number/) ? ok() : warn('no number pad anywhere: set inputmode or type="number" (standard 40)');
   }],
   ['prefs', 'Set it once, every app follows', (a) =>
@@ -549,6 +552,8 @@ function selftest() {
     eq(inv({ localStorage: [] }, ''), 'FAIL', 'a missing schema number fails');
     eq(check('datainv', fake('')), 'FAIL', 'no app-data.json fails');
   }
+  eq(check('input', fake('<input type="search" id="q"><input type="checkbox">')), '-', 'search boxes and ticks need no number pad');
+  eq(check('input', fake('<input type="search" id="q"><input id="reps">')), 'warn', 'a plain field with no number pad anywhere warns');
   console.log('standards.mjs selftest: ok');
 }
 
