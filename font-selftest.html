@@ -182,6 +182,17 @@
   await C.syncDoc('doc.json', on('B'));
   ok('safe sync: a deletion stays deleted on every device', ids(dev.B.doc) === '1:squat 100 | 2:deleted' && ids(JSON.parse(box['doc.json'])) === '1:squat 100 | 2:deleted');
   ok('mergeRecords: equal times settle the same way whichever side is local', JSON.stringify(C.mergeRecords([{ id: 1, v: 'a', updatedAt: 5 }], [{ id: 1, v: 'b', updatedAt: 5 }])) === JSON.stringify(C.mergeRecords([{ id: 1, v: 'b', updatedAt: 5 }], [{ id: 1, v: 'a', updatedAt: 5 }])));
+  // a device whose copy shrank (erased, an old backup restored, or it only ever holds its own part) while the cloud stood still
+  var full = '1:squat 100 | 2:deleted', R = function (id, what, at) { return { id: id, what: what, updatedAt: at }; };
+  for (var c of [['erased to empty', { items: [] }], ['with no copy at all', null], ['restored from an old backup', { items: [R(1, 'squat 90 (old)', 50)] }]]) {
+    var lost = on('A'); dev.A.doc = c[1]; await C.syncDoc('doc.json', lost);
+    ok('safe sync: a device ' + c[0] + ' gets the cloud copy back and never replaces it', ids(JSON.parse(box['doc.json'])) === full && ids(dev.A.doc) === full);
+  }
+  var partial = on('A'); dev.A.doc = { items: [R(3, 'row 2 km', 300)] }; await C.syncDoc('doc.json', partial);
+  ok('safe sync: a device holding only its own part adds to the cloud copy', ids(JSON.parse(box['doc.json'])) === full + ' | 3:row 2 km');
+  var still = on('A'); w0 = writes;
+  await C.syncDoc('doc.json', still);
+  ok('safe sync: nothing changed on either side, nothing written', writes === w0);
   localStorage.removeItem(SK);
   C.use('google');
   ok('switching cloud signs the old one out and clears the choice', !signed && C.provider() === 'google' && !localStorage.getItem('maker-cloud'));

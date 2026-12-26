@@ -1154,7 +1154,7 @@
   //   load()                -> this device's copy (any JSON value), or null when it has none
   //   save(doc)             -> keep a copy on this device; called only when the merge changed it
   //   merge(local, remote)  -> the two combined; appFont.cloud.mergeRecords() does the usual case
-  // Whenever the cloud changed since this device last saw it, the cloud copy is read and merged FIRST; the
+  // Whenever the cloud or this device's copy changed since they last agreed, the cloud copy is read and merged FIRST; the
   // result is written only if it differs from the cloud's, and only after checking nobody wrote meanwhile.
   // -> { pulled, pushed }. Call it on start, on focus, and after a change (a short delay batches typing).
   // ponytail: two devices writing in the same instant can still race; the next sync of either merges it in.
@@ -1201,7 +1201,9 @@
     var remember = function (s, hsh) { store.set(key, JSON.stringify({ version: s ? String(s.version) : '', hash: hsh })); };
     return Promise.resolve(h.load()).then(function (l) { local = l; return cloud.stat(name); }).then(function (s) {
       st = s;
-      if (st && String(st.version) !== seen.version) return cloud.read(name).then(function (t) { remote = t ? parseJSON(t) : null; });
+      // Read first when the cloud changed, and also whenever this device's copy is not the one last agreed: it may
+      // have been erased, restored from a backup or be only a part, and must never replace the fuller cloud copy.
+      if (st && (String(st.version) !== seen.version || local == null || textHash(stableJSON(local)) !== seen.hash)) return cloud.read(name).then(function (t) { remote = t ? parseJSON(t) : null; });
     }).then(function () {
       var doc = local;
       if (remote != null) {
