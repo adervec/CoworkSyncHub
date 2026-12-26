@@ -190,7 +190,7 @@ const CHECKS = [
   ['themes', 'Shared base theme list offered (extras allowed)', (a) => {
     // Not applicable: MusicStudio's themes are per-album artwork palettes, not the app's own look.
     if (/^MusicStudio$/.test(a.app.dir)) return ['-', 'per-album palettes'];
-    if (!a.has(/<app-theme-picker|appFont\??\.(themes|setTheme|theme\(|themeNow)/)) return fail('does not offer the shared base theme list (appFont.themes / <app-theme-picker>)');
+    if (!a.has(/<app-theme-picker|createElement\(\s*['"]app-theme-picker|appFont\??\.(themes|setTheme|theme\(|themeNow)/)) return fail('does not offer the shared base theme list (appFont.themes / <app-theme-picker>)');
     if (!a.has(/var\(\s*--t-(bg|surface|text|accent)|themeNow\(\)\.colors|app-theme-change/)) return fail('offers the list but never uses the palette (--t-* variables)');
     return ok();
   }],
