@@ -38,6 +38,12 @@ Two of the newcomers needed care. Music Studio already had a folder hand-off whe
 two can never race. Learning Pit's kid mode returns before the panel renders, and its beacon is
 suppressed under `?selftest` so a 400-assertion run doesn't invent a fortnight of studying.
 
+## Shared running arithmetic (`running.js`)
+
+Training load, fitness and fatigue, weekly totals and "longer than usual", used by Run315 and GymTracker.
+Formulas only. Change it here and run `node --test running.test.mjs`. Each app takes the newest copy from
+this repo in its CI, before its own tests, so a mistake stops a release and never breaks a live app.
+
 ## App portal (`portal.py`)
 
 Manager / launcher / catalog for the apps published at `adervec.github.io/<repo>/`.
