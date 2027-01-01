@@ -1470,7 +1470,14 @@
     if (!sel || sel.multiple || sel._afTiles) return;
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'af-pick ' + (sel.className || ''); btn.setAttribute('aria-haspopup', 'dialog');
-    var name = function () { return (sel.labels && sel.labels[0] && sel.labels[0].textContent.trim()) || sel.getAttribute('aria-label') || sel.title || ''; };
+    // A label that wraps its select also holds every option's text (and our button): read the label without its controls.
+    var labelText = function () {
+      var l = sel.labels && sel.labels[0]; if (!l) return '';
+      var c = l.cloneNode(true), k = c.querySelectorAll('select,button,input,textarea');
+      for (var i = 0; i < k.length; i++) k[i].remove();
+      return c.textContent.trim();
+    };
+    var name = function () { return labelText() || sel.getAttribute('aria-label') || sel.title || ''; };
     var show = function () {
       var o = sel.options[SELECT_INDEX.get.call(sel)];
       btn.textContent = o ? o.textContent : '';

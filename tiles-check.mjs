@@ -42,7 +42,10 @@ ok('Escape closes without changing', (await p.$$('dialog.af-sheet')).length === 
 await p.evaluate(() => { const s = document.createElement('select'); s.id = 'late'; s.dataset.tiles = ''; s.innerHTML = '<option>x</option>'; document.body.append(s); });
 await p.waitForTimeout(50);
 ok('a select added later is upgraded too', await p.$eval('#late', (s) => !!s._afTiles));
+await p.tap('#wrapped + .af-pick');
+ok('a select inside its label is titled by the label alone', (await p.textContent('dialog.af-sheet h3')) === 'Sport' && (await p.getAttribute('#wrapped + .af-pick', 'aria-label')) === 'Sport: Any');
+await p.keyboard.press('Escape'); await p.waitForTimeout(100);
 ok('no page errors', !errs.length);
 await b.close(); server.close();
-console.log(fails.length ? 'tiles-check: FAILED\n  ' + fails.join('\n  ') + (errs.length ? '\n  ' + errs.join('\n  ') : '') : 'tiles-check: ok (15 checks)');
+console.log(fails.length ? 'tiles-check: FAILED\n  ' + fails.join('\n  ') + (errs.length ? '\n  ' + errs.join('\n  ') : '') : 'tiles-check: ok (16 checks)');
 process.exit(fails.length ? 1 : 0);
