@@ -312,6 +312,13 @@ wrong, fix the rule in `standards.mjs` rather than working around it.
         owner: 'tachyread', updated, logs: [{ id: <log file name>, log }] }` (protocols
         `tachyread-speaking` v1 and `tachyread-narration` v1), the newest 500. SpeechImprover reads it
         and scores each log as a take; Tachyread already logs those sessions to the ledger.
+      - `shared-reading-places.json`, owned by Tachyread: its six most recently read books, `{ schema: 1,
+        owner: 'tachyread', updated, books: [{ id: <checksum>, title, wordIndex, totalWords,
+        posUpdatedAt, words: [the next 6000 of its words from wordIndex] }] }`. SpeechImprover's Just
+        speak reads a book aloud from there.
+      - `shared-reading-moves.json`, owned by SpeechImprover: `{ schema: 1, owner: 'speechimprover',
+        moves: [{ id, book: <checksum>, from, to, at (ISO) }] }`, how far a sitting read. Tachyread moves
+        the book's place to `to` only when `at` is newer than its own last move and `to` is further on.
       Read them with `appFont.cloud.read(name)` once the reader is signed in. An app that only
       analyses these activities (Run315, Celebrity Crusher) reads them instead of fetching Garmin or
       Strava itself, and does not log them as sessions of its own (standard 25).
