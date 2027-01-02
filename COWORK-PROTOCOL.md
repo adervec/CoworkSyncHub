@@ -70,6 +70,11 @@ Rules:
 - `replyProtocol` / `replyKind` are optional; when declared, replies must be
   envelopes carrying those values and the hub verifies them.
 - No prompt field — app-specific detail belongs in the instructions file.
+- `fetch` is optional: `"fetch": "garmin"` or `"fetch": "strava"` marks a channel that asks for data
+  (activities with per-second streams), not for words. The AI runner answers it with its own read-only
+  exporter (`fetchers/`) instead of a model, only when the reader allowed it to read that service, and
+  the reply has no size limit of the model's. The first request file is handed to the exporter as its
+  `--context`. No other value is accepted: a manifest can never name a command.
 
 An app with a `cowork.json` needs **zero hub code**; the hub's generic
 manifest adapter speaks it. The manifest wins over any dialect adapter when

@@ -29,6 +29,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -436,12 +437,12 @@ def answer_channel(store, app, ch, engine, ledger, force=False):
     return finish(store, app, ch, ledger, key, declared, None, problem, meta)
 
 
-def finish(store, app, ch, ledger, key, declared, reply, problem, meta=None):
+def finish(store, app, ch, ledger, key, declared, reply, problem, meta=None, compact=False):
     by = dict(meta or {}, at=now_iso(), runner=VERSION)
     if reply is not None:
         reply["answeredBy"] = by  # parsers tolerate unknown fields (COWORK-PROTOCOL.md)
         path = ch["replyPath"] if ch.get("replyPath") else f"{ch['replyDir']}/{ch.get('replyPrefix') or 'output-'}{stamp()}.json"
-        store.write(app, path, json.dumps(reply, indent=2, ensure_ascii=False))
+        store.write(app, path, json.dumps(reply, ensure_ascii=False, separators=(",", ":")) if compact else json.dumps(reply, indent=2, ensure_ascii=False))
         state, note = "answered", path
     else:
         err = {"reason": problem, "requestHash": declared, "answeredBy": by}
@@ -452,12 +453,85 @@ def finish(store, app, ch, ledger, key, declared, reply, problem, meta=None):
     return state, note
 
 
+# ---- fetch channels: answered by one of the runner's own read-only fetchers, never by a model ----
+# A channel whose manifest says "fetch": "garmin" | "strava" asks for data, not for words: activities with their
+# per-second streams, far past what one model call may carry. The runner runs its own exporter (fetchers/) on the
+# request and writes what it returns as the reply. Only these two names exist, each needs the reader's yes to read
+# that service, and the exporters refuse every call that is not a read.
+FETCH_DIR = Path(__file__).resolve().parent / "fetchers"
+FETCHERS = {"garmin": "garmin-export.py", "strava": "strava-export.py"}
+FETCH_TIMEOUT = 15 * 60   # under the 20 minutes after which another run may start; the lock is touched before each
+
+
+def fetch_cmd(kind, s):
+    script = str(FETCH_DIR / FETCHERS[kind])
+    if s.get("fetch_python"):
+        return [s["fetch_python"], script]
+    uv = shutil.which("uv")
+    if kind == "garmin" and uv:   # the Garmin exporter needs the garminconnect library; uv brings it without an install
+        return [uv, "run", "--no-project", "--python", "3.12", "--with", "garminconnect", script]
+    # ponytail: this Python otherwise (Strava's exporter is standard library only). Set "fetch_python" in settings.json for another.
+    return [sys.executable, script]
+
+
+def fetch_channel(store, app, ch, consent, ledger, force=False):
+    """-> ('answered' | 'error' | 'skipped', note). At most once per request content, as for a model's answer."""
+    kind = ch["fetch"]
+    if kind not in FETCHERS:
+        return "skipped", f"the runner has no fetcher called {str(kind)[:40]!r}"
+    if not ((consent.get("connectors") or {}).get(kind) or {}).get("read"):
+        return "skipped", f"no consent to read {kind.title()} (python runner.py consent)"
+    raw = store.read(app, ch["request"][0])
+    if raw is None:
+        return "skipped", "no request"
+    text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
+    key = hashlib.sha256((app + "\n" + ch["name"] + "\nfetch\n" + text).encode()).hexdigest()[:24]
+    if key in ledger["done"] and not force:
+        return "skipped", "already fetched once (python runner.py run --force " + app + "/" + ch["name"] + " to try again)"
+    declared = None
+    try:
+        j = json.loads(text)
+        declared = j.get("requestHash") if isinstance(j, dict) else None
+    except ValueError:
+        return finish(store, app, ch, ledger, key, None, None, "the request is not JSON")
+    meta, reply, problem = {"engine": "fetcher:" + kind}, None, None
+    if LOCK.exists():
+        LOCK.touch()
+    with tempfile.TemporaryDirectory(prefix="runner-fetch-") as d:
+        ctx, out = Path(d) / "context.json", Path(d) / "out"
+        ctx.write_text(text, encoding="utf-8")
+        out.mkdir()
+        try:
+            r = sp_run(fetch_cmd(kind, settings()) + ["--context", str(ctx), "--out", str(out)], stdin=subprocess.DEVNULL, capture_output=True,
+                       text=True, encoding="utf-8", errors="replace", timeout=FETCH_TIMEOUT)
+            files = sorted(out.glob("output-*.json"))
+            if r.returncode or not files:
+                tail = (r.stderr or r.stdout or "it wrote nothing").strip()
+                problem = (f"{kind.title()} needs a sign-in on this computer (RUNNER.md, the fitness feed)" if "EOFError" in tail
+                           else "the " + kind.title() + " fetcher failed: " + redact(tail[-300:]))
+            else:
+                reply = json.loads(files[-1].read_text(encoding="utf-8"))
+                if not isinstance(reply, dict):
+                    raise ValueError("the fetcher's answer is not a JSON object")
+                for k, want in (("protocol", ch.get("replyProtocol")), ("kind", ch.get("replyKind"))):
+                    if want and reply.get(k) != want:
+                        raise ValueError(f'the fetcher answered "{k}": {str(reply.get(k))[:40]!r}, the channel wants "{want}"')
+                if declared is not None:
+                    reply["requestHash"] = declared
+        except subprocess.TimeoutExpired:
+            reply, problem = None, f"the {kind.title()} fetcher took more than {FETCH_TIMEOUT // 60} minutes"
+        except (ValueError, OSError) as e:
+            reply, problem = None, str(e)[:300]
+    return finish(store, app, ch, ledger, key, declared, reply, problem, meta, compact=True)
+
+
 def job_replies(stores, engine, consent, force=None):
     """-> the job's status dict"""
     ok = (consent.get("engine", {}).get("app-replies") or {})
     want = vendor_of(settings()["engine"])
-    if not ok.get("allowed") or ok.get("vendor") != want:
-        return {"state": "skipped", "note": f"no consent to send app requests to {want} (python runner.py consent)"}
+    no_ai = None if ok.get("allowed") and ok.get("vendor") == want else f"no consent to send app requests to {want} (python runner.py consent)"
+    if no_ai and not any((v or {}).get("read") for k, v in (consent.get("connectors") or {}).items() if k in FETCHERS):
+        return {"state": "skipped", "note": no_ai}
     ledger = load(LEDGER, {})
     ledger.setdefault("done", {})
     res = {"state": "ok", "answered": 0, "errors": 0, "waiting": 0, "apps": {}, "notes": []}
@@ -482,7 +556,13 @@ def job_replies(stores, engine, consent, force=None):
                     res["waiting"] += 1
                     res["apps"][app][ch["name"]] = "waiting for the next run"
                     continue
-                state, note = answer_channel(store, app, ch, engine, ledger, force == target)
+                if ch.get("fetch"):
+                    state, note = fetch_channel(store, app, ch, consent, ledger, force == target)
+                elif no_ai:
+                    res["apps"][app][ch["name"]] = "skipped: " + no_ai
+                    continue
+                else:
+                    state, note = answer_channel(store, app, ch, engine, ledger, force == target)
                 if state != "skipped":
                     budget -= 1
                     save(LEDGER, ledger)

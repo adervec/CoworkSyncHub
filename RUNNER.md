@@ -25,6 +25,10 @@ What it does, and what it never does:
 - It sends a request to an AI only after you say yes (step 3), and only to the AI you chose.
 - It never reads your mail and never writes to any outside service. Garmin's connector can also change
   things in your Garmin account; the runner only ever calls two named read tools and refuses anything else.
+- When an app asks for your full Garmin or Strava history (Run315 does: every run with its per-second
+  detail), the runner fetches it with its own read-only programs (`fetchers/`), not with an AI, and only
+  if you said yes to reading that service. They refuse every call that is not a read. Garmin uses the
+  same sign-in as the fitness feed; Strava needs `python fetchers/strava-export.py --auth` once.
 - Everything it keeps (your choices, your sign-in, a log) stays in a folder in your home folder,
   `.adervec-runner`. Nothing goes to the maker.
 

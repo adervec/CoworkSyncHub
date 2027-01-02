@@ -317,4 +317,43 @@ html = '<html><script id="db" type="application/json">{"works": [{"id": "olmec-h
 assert runner.parse_gallery(html, 3, random.Random(1)) == [{"title": "Colossal Head", "by": "Olmec", "year": "c. 900 BCE", "url": "https://adervec.github.io/long-gallery/#/w/olmec-head"}]
 js = 'window.DBJSON={"works": [{"id": "bach-aria", "title": "Aria", "composer": "bach", "year": "1741", "mins": "4"}], "composers": [{"id": "bach", "name": "J. S. Bach"}]};'
 assert runner.parse_classical(js, 3, random.Random(1))[0] == {"title": "Aria", "by": "J. S. Bach", "year": "1741", "minutes": "4", "url": "https://adervec.github.io/classical-journey/#/w/bach-aria"}
+# fetch channels: answered by the runner's own fetcher, never by a model (a pretend fetcher here: no Garmin, no Strava)
+fdir = tmp / "fetchers"
+fdir.mkdir()
+(fdir / "garmin-export.py").write_text(
+    "import json, sys, os\n"
+    "a = sys.argv\n"
+    "ctx = json.load(open(a[a.index('--context') + 1], encoding='utf-8'))\n"
+    "if ctx['payload'].get('fail'): sys.exit('Garmin said no to someone@example.com')\n"
+    "json.dump({'protocol': 'run-x', 'kind': ctx['payload'].get('kind', 'garmin-output'), 'requestHash': 'wrong',\n"
+    "           'payload': {'activities': [{'garmin_id': 1, 'channels': {'seconds': [0, 1, 2]}}]}},\n"
+    "          open(os.path.join(a[a.index('--out') + 1], 'output-2027-01-01T00-00-00.json'), 'w', encoding='utf-8'))\n", encoding="utf-8")
+runner.FETCH_DIR = fdir
+runner.fetch_cmd = lambda kind, s: [runner.sys.executable, str(fdir / runner.FETCHERS[kind])]
+fch = {"name": "garmin", "fetch": "garmin", "request": ["garmin/context.json"], "replyDir": "garmin/inbox", "replyProtocol": "run-x", "replyKind": "garmin-output"}
+af = app("RunX", M("runx", [fch, {"name": "spy", "fetch": "rm -rf", "request": ["garmin/context.json"], "replyDir": "spy/inbox"}]),
+         {"garmin/context.json": {"requestHash": "g1", "payload": {}}})
+fstore = FolderStore(af.parent)
+only = lambda r: r["apps"]["runx"]
+r = runner.job_replies([fstore], Fake([]), consent)
+assert "no consent to read Garmin" in only(r)["garmin"] and not list((af / "garmin").glob("inbox/*")), "no fetch without the reader's yes to Garmin"
+assert "no fetcher called" in only(r)["spy"], "only the runner's own two fetchers exist: a manifest cannot name a command"
+garmin_yes = {"connectors": {"garmin": {"read": True}}}
+r = runner.job_replies([fstore], Fake([]), garmin_yes)   # no consent for the AI at all: a fetch needs none, and no model is asked
+out = list((af / "garmin/inbox").glob("output-*.json"))
+assert r["answered"] >= 1 and len(out) == 1, r
+rep = json.loads(out[0].read_text(encoding="utf-8"))
+assert rep["requestHash"] == "g1" and rep["answeredBy"]["engine"] == "fetcher:garmin" and rep["payload"]["activities"][0]["channels"]["seconds"] == [0, 1, 2]
+assert "\n" not in out[0].read_text(encoding="utf-8"), "a fetched reply is written compact: streams are long"
+r = runner.job_replies([fstore], Fake([]), garmin_yes)
+assert len(list((af / "garmin/inbox").glob("*.json"))) == 1, "the same request is not fetched twice"
+time.sleep(1.1)
+(af / "garmin/context.json").write_text(json.dumps({"requestHash": "g2", "payload": {"fail": True}}), encoding="utf-8")
+r = runner.job_replies([fstore], Fake([]), garmin_yes)
+err = list((af / "garmin/inbox").glob("error-*.json"))
+assert len(err) == 1 and "fetcher failed" in json.loads(err[0].read_text(encoding="utf-8"))["reason"] and "example.com" not in err[0].read_text(encoding="utf-8"), "a failed fetch is an error file, redacted"
+time.sleep(1.1)
+(af / "garmin/context.json").write_text(json.dumps({"requestHash": "g3", "payload": {"kind": "something-else"}}), encoding="utf-8")
+r = runner.job_replies([fstore], Fake([]), garmin_yes)
+assert len(list((af / "garmin/inbox").glob("output-*.json"))) == 1 and len(list((af / "garmin/inbox").glob("error-*.json"))) == 2, "a fetcher answering the wrong kind is refused"
 print("OK")
