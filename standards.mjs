@@ -106,7 +106,7 @@ const CHECKS = [
     if (folderCowork) return fail('still uses the retired folder method for cowork (move to cowork.mount in the cloud, standard 3)');
     if (!a.has(/github\.io\/cowork\.js/)) return warn('own cowork, no shared panel');
     // fs-mode apps should describe their channels (label, preview rows, undo); data-mode apps run their own engine
-    const fsMount = a.has(/\b(cowork|cw)\.mount\(/), described = a.has(/\bpreview\s*[:(]/) && a.has(/\bchannels\s*:\s*\{/);
+    const fsMount = a.has(/\b(cowork|cw)\.mount\(/), described = a.has(/\bpreview\s*[:(]/) && a.has(/\bchannels\s*:\s*(\{|Object\.fromEntries\()/);   // a literal, or built from the app's channel list
     return fsMount && !described ? warn('shared engine with defaults: give each channel a label, preview rows and undo') : ok();
   }],
   ['license', 'Licence, notices, privacy note', (a) => {
